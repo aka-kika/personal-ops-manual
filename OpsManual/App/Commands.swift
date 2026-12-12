@@ -21,7 +21,7 @@ struct OpsCommands: Commands {
             }
             .disabled(state.selectedDocID == nil)
             Divider()
-            Button("Search") { state.isSearchPresented = true }.keyboardShortcut("k", modifiers: .command)
+            Button("Search") { state.isSearchPresented.toggle() }.keyboardShortcut("k", modifiers: .command)
             // In Drift, Cmd-R checks again; everywhere else it reloads the pages.
             if state.selection == .drift {
                 Button("Check Drift Now") {
