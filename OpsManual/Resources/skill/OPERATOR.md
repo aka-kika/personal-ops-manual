@@ -263,10 +263,12 @@ takes the product or repo name (`Feed Mac`, `reed.md`).
   Maintenance, GitHub, Accounts, Hooks, CLI tools, App Store.
   Servers the owner built go in MCP (mine), everyone else's in MCP
   (third-party).
-- Agent pages carry `icon: <name>` for the glyph: aka, claude, claude-code,
-  goose, grok, hermes, hermes-pink, meta, minimax, gpt, cursor, kimi, gemini, deepseek,
-  qwen, mistral, perplexity, copilot, ollama, openai, windsurf, codex,
-  opencode (`docs/AGENT-ICONS.md` in the repo lists the sources).
+- Agent and account pages carry `icon: <name>` for the glyph: aka, claude,
+  claude-code, goose, grok, grok-bot, hermes, hermes-pink, meta, minimax, gpt,
+  cursor, kimi, gemini, deepseek, qwen, mistral, perplexity, copilot, ollama,
+  openai, windsurf, codex, opencode, codync, apple, cloudflare, elevenlabs,
+  github, openrouter, pypi, uptimerobot, vercel, zai (`docs/AGENT-ICONS.md` in
+  the repo lists the sources).
 
 ## Maintenance queue
 
