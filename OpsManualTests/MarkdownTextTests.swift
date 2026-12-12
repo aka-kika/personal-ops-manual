@@ -29,6 +29,9 @@ final class MarkdownTextTests: XCTestCase {
 
     func testStripMarkdown() {
         XCTAssertEqual(MarkdownText.strip("**bold** and [link](http://x) `code`"), "bold and link code")
+        // A snippet cut from a table, mid code span: no rule dashes, no lone backtick.
+        XCTAssertEqual(MarkdownText.strip("…lives\n\n| What | Path |\n| --- | :---: |\n| MCP servers | `~/.claude.json` |\n| Skills | `~/.cl…"),
+                       "…lives What Path MCP servers ~/.claude.json Skills ~/.cl…")
     }
 
     func testStripLeadingTitle() {

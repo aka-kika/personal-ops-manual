@@ -18,7 +18,8 @@ enum MarkdownText {
         return ""
     }
 
-    /// Mirrors `stripMarkdown` in document-store.ts for search snippets.
+    /// Search snippets as plain words. Based on `stripMarkdown` in the MCP server, plus table
+    /// rules and the marks a snippet's cut leaves without their pair.
     static func strip(_ text: String) -> String {
         var t = text
         t = t.replacing(/```[\s\S]*?```/, with: "")
@@ -38,6 +39,9 @@ enum MarkdownText {
         t = t.replacing(/(?m)^>\s+/, with: "")
         t = t.replacing(/(?m)^---+$/, with: "")
         t = t.replacingOccurrences(of: "|", with: " ")
+        // A table's rule row (| --- | :---: |) and marks cut off from their pair.
+        t = t.replacing(/(^|\s):?-{3,}:?(?=\s|$)/) { String($0.output.1) }
+        t = t.replacing(/`|\*\*|\[\[|\]\]/, with: "")
         t = t.replacing(/\n{2,}/, with: "\n")
         t = t.replacing(/\s{2,}/, with: " ")
         return t.trimmingCharacters(in: .whitespacesAndNewlines)
