@@ -74,15 +74,11 @@ shot() {
 shot 00-hero-dark                dark 4  -shotSidebar Machines   -shotPage Atlas
 shot 01-agents-claude-code       dark 4  -shotSidebar Agents     -shotPage "Claude Code"
 shot 03-linked-from-frontmatter  dark 4  -shotSidebar Machines   -shotPage Vault -shotFrontmatter YES
-shot 06-search                   dark 4  -shotSidebar Machines   -shotPage Atlas -shotSearch vault
 shot 07-settings-agents          dark 4  -shotSidebar Machines   -shotPage Atlas -shotSettings agents
-shot 10-recovery-restore         dark 4  -shotSidebar Recovery   -shotPage "Restore Atlas from Time Machine" -shotScrollTo Steps
 shot 12-drift                    dark 12 -shotSidebar Drift
 # Light (13-inbox after 12-drift: the Drift check writes its "Out of date" section into the demo inbox)
 shot 00-hero-light               light 4  -shotSidebar Machines    -shotPage Atlas
-shot 08-settings-general         light 4  -shotSidebar Machines    -shotPage Atlas -shotSettings general
 shot 09-service-photo-library    light 4  -shotSidebar Services    -shotPage "Photo library"
-shot 11-automations-nightly      light 4  -shotSidebar Automations -shotPage "Nightly jobs"
 shot 13-inbox                    light 10 -shotSidebar Inbox       -shotPage Jellyfin
 
 echo "Pictures in $OUT"

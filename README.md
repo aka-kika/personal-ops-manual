@@ -53,11 +53,6 @@ Recovery pages are steps you can follow on a bad day, with a checklist to
 confirm it worked and the date someone last did it. Automation pages say what
 runs when, on which machine, and what to do when it fails.
 
-<p align="center">
-<img src="docs/screenshots/10-recovery-restore.png" width="49%" alt="A recovery page in dark mode, Restore Atlas from Time Machine: what you need before you start, seven numbered steps, a To confirm checklist, the last run and the Verified line">
-<img src="docs/screenshots/11-automations-nightly.png" width="49%" alt="An automation page in light mode, Nightly jobs: a table of every nightly job with its time, machine and duration, where the jobs live, and the command to run one again by hand">
-</p>
-
 Pages point at each other with `[[links]]`. Open a page and the app also
 shows you which other pages point back at it, so nothing is ever a dead end.
 At the bottom, a small Frontmatter section shows the page's properties: its
@@ -170,8 +165,6 @@ which lets the operator pin every index page at once.
 Cmd-K opens search in the middle of the window with the cursor already in
 the field: type, pick with the arrow keys, Return opens the page, Esc closes.
 
-![Search in dark mode over the Atlas page: the word vault typed in the field, and the pages that hold it, each with its category and its one-line summary](docs/screenshots/06-search.png)
-
 Settings > Agents lists the agents the app knows (Claude Code, Claude
 Desktop, Cursor, Grok, OpenCode, Goose, Hermes, Muse). Connect adds the
 manual's MCP server to that agent's own settings file; the "..." menu has
@@ -185,9 +178,19 @@ Skills hands out three files: First setup, the reader skill and the operator
 skill.
 
 <p align="center">
-<img src="docs/screenshots/07-settings-agents.png" width="49%" alt="Settings, Agents tab: a Copy for Claude card, then one row per agent with its logo and Connected or a Connect button">
-<img src="docs/screenshots/08-settings-general.png" width="49%" alt="Settings, General tab: Open at login, Appearance (Dark, Light, System), Show scroll bars, the pages folder, Frontmatter as raw YAML, and how often pages are checked">
+<img src="docs/screenshots/07-settings-agents.png" width="480" alt="Settings, Agents tab: a Copy for Claude card, then one row per agent with its logo and Connected or a Connect button">
 </p>
+
+## The thinking behind it
+
+One operator writes. Every other agent reads, and reports what it learns;
+when every agent can edit, the manual ends up like any notes folder:
+outdated, messy, broken. The files are the truth: plain Markdown in one
+folder, and the app and the server are only windows onto it. There is one
+page per thing that exists today, and a thing that is gone has no page.
+Every fact is dated, so you can see how old it is. And never a secret: a
+page says where a key lives, never the key. The full reasoning is in
+[docs/PHILOSOPHY.md](docs/PHILOSOPHY.md).
 
 ## Install
 
