@@ -271,7 +271,7 @@ private struct GeneralPane: View {
                     .labelsHidden().toggleStyle(.switch).controlSize(.small)
             }
 
-            PaneLabel(text: "Pages").padding(.top, 22).padding(.bottom, 2)
+            PaneLabel(text: "Pages").padding(.top, 20).padding(.bottom, 2)
             PaneRow(label: "Folder") {
                 HStack(spacing: 8) {
                     Button {

@@ -216,8 +216,8 @@ struct AgentsPane: View {
             BrandMark(id: "claude-code", name: "Claude Code")
                 .foregroundStyle(OpsTheme.muted)
                 .padding(.top, 1)
-            VStack(alignment: .leading, spacing: 9) {
-                VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 4) {
                     Text("Let Claude set it up")
                         .font(.system(size: 12.5, weight: .medium))
                         .foregroundStyle(OpsTheme.ink)
@@ -262,10 +262,12 @@ private struct AgentRow: View {
             Spacer(minLength: 12)
             switch status {
             case .connected:
-                HStack(spacing: 5) {
-                    Circle().fill(OpsTheme.accent).frame(width: 7, height: 7)
-                    Text("Connected").font(.system(size: 12)).foregroundStyle(OpsTheme.muted)
+                // The state is in the mark's shape, not in a color (one accent per screen).
+                HStack(spacing: 4) {
+                    Image(systemName: "inset.filled.circle").font(.system(size: 10, weight: .regular))
+                    Text("Connected").font(.system(size: 12))
                 }
+                .foregroundStyle(OpsTheme.muted)
             case .ready:
                 PaneButton(title: "Connect", enabled: canConnect, action: connect)
             case .notInstalled:
