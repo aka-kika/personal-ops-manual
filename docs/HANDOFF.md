@@ -22,18 +22,29 @@ windows onto it. One operator edits, everyone else reads and reports
   files stay byte-identical across writers; see its header for the two quirks
   kept on purpose), `DocumentStore` (`@MainActor @Observable`, atomic writes,
   on-disk file name tracking, Finder Trash, search, backlinks, inbox count),
-  `FolderWatcher`, `MarkdownText`, `WikiLinks`.
+  `FolderWatcher`, `MarkdownText`, `WikiLinks`. `Services/Connect`:
+  `AgentConnections` and `OrderedJSON` (adapted from the Design Ops Manual
+  app: add or remove the `personal-ops-manual` entry in each agent's JSON,
+  TOML or YAML file, a copy kept beside it first) and `OpsServer` (the
+  bundled server file and a Node 18+ finder).
 - `OpsManual/Theme` — `WindowChrome` and `TitlebarClickRouting` (merged
   title bar with the traffic lights in the sidebar row, adapted from an
-  earlier app of the author's), `OpsTheme` tokens (canvas `#2A2A2D`, sidebar
-  `#2E3036`).
+  earlier app of the author's; an empty unified toolbar puts the traffic lights
+  at 26, 26), `OpsTheme` tokens (Linen & Ink from the Design Ops Manual:
+  paper `#F0EEE9` / `#1E1F22`, ink `#2B2B2E` / `#E6E4DF`, accent `#7FA8C9` /
+  `#9CC1DC`, everything else mixed from ink), `ScrollBars` (hidden unless
+  Settings > General > Show scroll bars), `SymbolInk`.
 - `OpsManual/Views` — Sidebar, List, Reader (swift-markdown AST rendered by
-  hand, measured table rows), Editor sheet, Search palette, Settings (tabs:
-  General, MCP, Skills, About), shared `ColumnHeader` (38 pt chrome row +
-  32 pt title row).
-- `OpsManual/Resources` — asset catalog (app icon, agent glyphs, brand marks),
-  bundled `skill/SKILL.md`, `skill/OPERATOR.md`, `skill/FIRST-SETUP.md` and
-  `mcp-install.txt` handed out from Settings.
+  hand, measured table rows), Editor sheet, Search palette, Settings (one
+  480 x 540 window, tabs General, Agents, Skills, About), shared
+  `ColumnHeader` / `ColumnTitle` (title on the traffic lights' row, 52 high;
+  subtitle baseline 72; content from 84).
+- `OpsManual/Resources` — asset catalog (app icon, agent glyphs, brand marks,
+  one-color agent marks for Settings > Agents), bundled `skill/SKILL.md`,
+  `skill/OPERATOR.md` and `skill/FIRST-SETUP.md` handed out from Settings.
+  The app also carries `ops-manual-mcp.mjs`: `mcp/server.mjs` and its
+  packages in one file, made by `scripts/bundle-mcp.sh` (bun) from
+  `build.sh` and `release.sh` into `mcp/dist/`.
 - `mcp/server.mjs` — the stdio MCP server, read-only on pages: seven tools
   (`list_categories`, `list_documents` with category/limit/offset,
   `search_documents` ranked with updatedAt, `get_document`, `get_stale`,

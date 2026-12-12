@@ -9,7 +9,7 @@
 <img alt="Notarized" src="https://img.shields.io/badge/Developer%20ID-notarized-2DA44E">
 <img alt="MCP server" src="https://img.shields.io/badge/MCP-7%20tools-6E56CF">
 <img alt="Markdown files" src="https://img.shields.io/badge/data-Markdown%20%2B%20YAML-555555">
-<img alt="Version" src="https://img.shields.io/badge/release-2.2.4-blue">
+<img alt="Version" src="https://img.shields.io/badge/release-2.5.0-blue">
 <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-green">
 </p>
 
@@ -21,15 +21,19 @@ domains, backups, recovery steps. The folder is the truth; the app and the
 server are two windows onto it. One operator writes, every other agent reads
 and reports.
 
-![Personal Ops Manual, three columns: categories on the left, the Agents list in the middle, an agent page open in the reader with its config paths, hooks and the MCP servers it is wired into](docs/screenshots/01-agents-claude-code.png)
+![Personal Ops Manual in dark mode, three columns: categories on the left, the Agents list in the middle, an agent page open in the reader with its config paths, the MCP servers it is wired into and the pages that link to it](docs/screenshots/01-agents-claude-code.png)
 
 - macOS 26 or newer. Swift 6, SwiftUI, XcodeGen, swift-markdown.
 - Three columns: categories, pages, reader. Wiki links between pages,
-  "Linked from", agent glyphs, a New and Edit sheet, search, settings.
+  "Linked from", agent and company logos, a New and Edit sheet, search,
+  settings. Light and dark themes (Linen & Ink); scroll bars stay hidden
+  unless you want them.
 - `mcp/server.mjs`: seven tools for any MCP client, read-only on pages
   (`list_categories`, `list_documents`, `search_documents`, `get_document`,
   `get_stale`) plus an inbox (`report_change` appends a line, `list_reports`
-  reads it) so readers can tell the operator what changed. Node 18 or newer.
+  reads it) so readers can tell the operator what changed. It ships inside the
+  app, and Settings > Agents connects it to an agent in one click. Node 18 or
+  newer.
 
 ## One page per thing
 
@@ -38,7 +42,7 @@ looks the same: one line that says what it is, a few short sections, links to
 the pages that belong with it, and a last line that says when someone last
 checked the facts and how.
 
-![An agent page in the reader: config paths, wired MCP servers, a Related row of page links, and the Verified line](docs/screenshots/02-reader-cursor.png)
+![A server page in light mode: what it is, a table of its seven tools, how to start it, a Related row of page links, the Verified line and the pages that link to it](docs/screenshots/02-reader-mcp.png)
 
 Pages point at each other with `[[links]]`. Open a page and the app also
 shows you which other pages point back at it, so nothing is ever a dead end.
@@ -59,7 +63,7 @@ Anything you have shipped gets a page too, under GitHub: what it is, where
 the website and the code are, the latest version, and how to install it. One
 place to look instead of five browser tabs.
 
-![The GitHub category: one page per public tool, with website, source, latest release, the install line and the notarization note](docs/screenshots/05-github-sift.png)
+![The GitHub category: a page for a public tool, with website, source, latest release, the install line and the notarization note](docs/screenshots/05-github-ops-manual.png)
 
 ## Only the operator writes, and the folder can enforce it
 
@@ -136,6 +140,26 @@ on Cmd-R. The Inbox row shows the reports inside the app; with no line picked, i
 shows `_inbox/reports.md` itself as a page.
 Pages with `status: parked` or `archived` sit under one Parked row.
 
+## Search and Settings
+
+Cmd-K opens search in the middle of the window with the cursor already in
+the field: type, pick with the arrow keys, Return opens the page, Esc closes.
+
+![Search over the Agents list: the word mcp typed in the field, and the pages that hold it, each with its category and the words around the match](docs/screenshots/06-search.png)
+
+Settings > Agents lists the agents the app knows (Claude Code, Claude
+Desktop, Cursor, Grok, OpenCode, Goose, Hermes, Muse). Connect adds the
+manual's MCP server to that agent's own settings file; the "..." menu has
+Remove and Copy the line. Each file is copied beside itself before the first
+change, and only the manual's own entry is ever touched. Copy for Claude, at
+the top, hands the whole setup to Claude Code instead. General holds the
+theme, the scroll bar switch, the pages folder and how often Drift checks.
+
+<p align="center">
+<img src="docs/screenshots/07-settings-agents.png" width="420" alt="Settings, Agents tab: a Copy for Claude card, then one row per agent with its logo and Connected, Connect or Not on this Mac">
+<img src="docs/screenshots/08-settings-general.png" width="420" alt="Settings, General tab: Open at login, Appearance (Dark, Light, System), Show scroll bars, the pages folder, Frontmatter as raw YAML, and how often pages are checked">
+</p>
+
 ## Install
 
 ```bash
@@ -146,8 +170,9 @@ Or download the zip from Releases, unzip, drop the app into `/Applications`.
 Or build it: `./build.sh --install` (ad hoc signed, for the machine you
 build on).
 
-Everything else, from the MCP install lines to the skills, is in the app's
-Settings and in `docs/FIRST-SETUP.md`.
+Everything else is in the app's Settings: Agents connects the MCP server,
+Skills hands out the reader and operator skills. `docs/FIRST-SETUP.md` walks
+through a new machine.
 
 ## Docs
 

@@ -22,20 +22,23 @@ point it at the folder that will hold the pages (default
 it. If you keep notes in Obsidian or similar, a folder inside that vault works
 well: the pages are plain Markdown.
 
-## 2. Install the MCP server for every reader
+## 2. Connect the MCP server to every reader
+
+The server ships inside the app; it needs Node 18 or newer (`node --version`).
+In Settings, Agents, press Connect next to each agent the app finds (Claude
+Code, Claude Desktop, Cursor, Grok, OpenCode, Goose, Hermes, Muse). Each
+settings file is copied beside itself first and only the manual's own entry
+is touched; the "..." menu has Remove and Copy the line. Copy for Claude, at
+the top, hands the same job to Claude Code.
+
+Any other MCP client gets the same line by hand:
 
 ```bash
-cd mcp && node --version && npm install   # node 18 or newer
+claude mcp add --scope user personal-ops-manual -- node "/Applications/Personal Ops Manual.app/Contents/Resources/ops-manual-mcp.mjs"
 ```
 
-Then add the server to each agent (the exact snippets are in Settings, MCP):
-
-```bash
-claude mcp add --scope user personal-ops-manual -- node /path/to/personal-ops-manual/mcp/server.mjs
-```
-
-Same command and path go into Claude Desktop, Cursor, Goose, and any other
-MCP client. The server finds the folder through the app's setting, or
+Built from source instead: `cd mcp && npm install`, then point agents at
+`mcp/server.mjs`. The server finds the folder through the app's setting, or
 `OPS_MANUAL_DIR`, or the default path. Check with a `list_categories` call
 from one agent.
 
