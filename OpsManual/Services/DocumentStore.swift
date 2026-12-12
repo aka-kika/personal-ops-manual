@@ -24,6 +24,10 @@ final class DocumentStore {
     private(set) var folder: URL
     private(set) var documents: [OpsDocument] = []
     private(set) var loadError: String?
+    /// `.md` files that were not shown: no id, not UTF-8, or not readable (file names).
+    private(set) var skippedFiles: [String] = []
+    /// Set when writing what is out of date into the inbox failed; nil after a good write.
+    var inboxWriteError: String?
     /// Every checkbox line in `_inbox/reports.md`: the reports readers filed through the MCP.
     private(set) var inboxReports: [InboxReport] = []
     /// Open lines in the inbox.
@@ -106,11 +110,12 @@ final class DocumentStore {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             let names = try FileManager.default.contentsOfDirectory(atPath: folder.path).sorted()
             var docs: [OpsDocument] = []
+            var skipped: [String] = []
             for name in names where name.hasSuffix(".md") {
                 let url = folder.appendingPathComponent(name)
                 let fileDate = (try? FileManager.default.attributesOfItem(atPath: url.path)[.modificationDate]) as? Date
                 guard let raw = try? String(contentsOf: url, encoding: .utf8),
-                      var doc = FrontmatterCodec.document(from: raw, fileDate: fileDate) else { continue }
+                      var doc = FrontmatterCodec.document(from: raw, fileDate: fileDate) else { skipped.append(name); continue }
                 doc.filePath = url.path
                 docs.append(doc)
             }
@@ -119,6 +124,7 @@ final class DocumentStore {
                 return $0.filePath < $1.filePath
             }
             loadError = nil
+            skippedFiles = skipped
             inboxReports = readInbox()
             inboxMarkdown = (try? String(contentsOf: inboxFileURL, encoding: .utf8)).map { FrontmatterCodec.parse($0).body } ?? ""
             if shouldWatch, inboxWatcher?.isActive != true {
@@ -129,6 +135,7 @@ final class DocumentStore {
             }
         } catch {
             documents = []
+            skippedFiles = []
             loadError = error.localizedDescription
         }
     }
@@ -173,7 +180,10 @@ final class DocumentStore {
             // The summary when it says it (or the title matched); else the words around the match.
             if !doc.summary.isEmpty, rank == 0 || doc.summary.lowercased().contains(q) {
                 snippet = doc.summary
-            } else if let r = body.lowercased().range(of: q) {
+            } else if let r = body.range(of: q, options: [.caseInsensitive]) {
+                // The range must come from `body` itself: lowercasing can change a string's
+                // length (U+0130 becomes two characters), so a range from the lowercased copy
+                // can point past the end of `body`.
                 snippet = Self.window(around: r, in: body)
             } else if !doc.summary.isEmpty {
                 snippet = doc.summary

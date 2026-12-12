@@ -5,7 +5,7 @@ import Foundation
 ///     app "Personal Ops Manual" 2.2.5 notarized
 ///     mcp personal-ops-manual
 ///     port 4319 node
-///     launchd com.akakika.socials [running]
+///     launchd com.example.nightly [running]
 ///     cli gh 2.103.3
 ///
 /// The line is only ever split into words. No part of it reaches a shell: each kind

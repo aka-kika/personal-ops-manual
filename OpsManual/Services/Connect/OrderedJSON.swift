@@ -34,7 +34,7 @@ indirect enum OrderedJSON: Equatable {
 
     /// A key whose text would not come back the same from `string(_:)` (an escape written
     /// another way, or one JSONDecoder refuses) keeps its exact text behind this mark, so it is
-    /// printed back byte for byte (Argon review, 2026-10-17 evening, item 11).
+    /// printed back byte for byte (found in a code review, 2026-10-17).
     static let rawKeyMark = "\u{0}raw "
 
     fileprivate static func key(fromToken raw: String) -> String {
@@ -95,6 +95,7 @@ indirect enum OrderedJSON: Equatable {
 
     static func parse(_ data: Data) throws -> OrderedJSON {
         var p = Parser(bytes: Array(data))
+        if data.starts(with: [0xEF, 0xBB, 0xBF]) { p.i = 3 }  // a byte order mark is not JSON text
         p.skipWS()
         let v = try p.value()
         p.skipWS()

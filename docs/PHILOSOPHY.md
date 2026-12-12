@@ -36,7 +36,7 @@ that compound:
   setup, it files a one-line report; that append is the only write the server
   allows and it never touches a page. No agent needs the rest of your notes to
   use it, so secrets stay unreachable.
-- **One operator writes.** The person, by hand or through the app, and the
+- **One operator writes.** The person, by hand, and the
   one agent designated as operator. The operator carries the operator skill,
   which encodes the page shape, the frontmatter contract, the naming rule and
   the Verified discipline, and starts every session by emptying the inbox. A

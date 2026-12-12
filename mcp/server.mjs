@@ -2,8 +2,8 @@
 /* global console */
 // mcp/server.mjs — Standalone stdio MCP server for Personal Ops Manual (native app)
 // READ-ONLY on pages by design: agents can list, read, and search
-// the same .md files the app uses, but never write them through this server. Edits
-// happen in the app or directly on the files, by the one operator.
+// the same .md files the app uses, but never write them through this server. Pages
+// are edited directly as files, by the one operator (the app only reads them).
 // The single exception (2026-09-14): report_change appends one line to
 // _inbox/reports.md so readers can tell the operator what drifted. It can never
 // touch a page.
@@ -55,13 +55,20 @@ function unquote(val) {
 // Same rules as FrontmatterCodec.parse in the app: CRLF read as LF, the first
 // value of a repeated key wins, list tags stay whole (a comma inside one is
 // kept), inline tags are unquoted.
+// Like the app, a custom key written with an empty value takes the indented `- item`
+// lines under it as a list (checks:), and `checks: one line` is a list of one; an item
+// holding ":" stays an item, never a property of its own.
+const LIST_KEYS = new Set(["checks"]);
+
 function parseFrontmatter(raw) {
   const text = raw.replace(/\r\n/g, "\n");
   const match = text.match(/^---\n([\s\S]*?)\n---(?:\n([\s\S]*))?$/);
-  if (!match) return { meta: {}, fields: [], tags: [], body: text };
+  if (!match) return { meta: {}, fields: [], lists: [], tags: [], body: text };
   const fields = [];
+  const lists = [];
   let tags = [];
   let collectingTags = false;
+  let openListKey = null;
 
   for (const line of match[1].split("\n")) {
     const listMatch = line.match(/^[ \t]+- (.*)$/);
@@ -69,7 +76,20 @@ function parseFrontmatter(raw) {
       tags.push(unquote(listMatch[1].trim()));
       continue;
     }
+    if (listMatch && openListKey) {
+      const item = unquote(listMatch[1].trim());
+      const list = lists.find((l) => l.key === openListKey);
+      if (list) list.items.push(item);
+      else {
+        // The first item turns the empty value into a list.
+        const i = fields.findIndex((f) => f.key === openListKey && f.value === "");
+        if (i !== -1) fields.splice(i, 1);
+        lists.push({ key: openListKey, items: [item] });
+      }
+      continue;
+    }
     collectingTags = false;
+    openListKey = null;
     const idx = line.indexOf(":");
     if (idx === -1) continue;
     const key = line.slice(0, idx).trim();
@@ -83,16 +103,25 @@ function parseFrontmatter(raw) {
       tags = inner.split(",").map((t) => unquote(t.trim())).filter(Boolean);
       continue;
     }
+    if (val === "" && !KNOWN_KEYS.has(key)) openListKey = key;
+    if (LIST_KEYS.has(key)) {
+      if (val !== "" && val !== "[]") lists.push({ key, items: [unquote(val)] });
+      continue;
+    }
     fields.push({ key, value: unquote(val) });
   }
 
   const meta = {};
   for (const { key, value } of fields) if (!(key in meta)) meta[key] = value;
-  return { meta, fields, tags, body: (match[2] ?? "").trimStart() };
+  return { meta, fields, lists, tags, body: (match[2] ?? "").trimStart() };
 }
 
-function extractProperties(fields) {
-  return fields.filter(({ key }) => !KNOWN_KEYS.has(key)).map(({ key, value }) => ({ key, value }));
+// Custom properties: a plain value is a string, a list (checks) an array of strings.
+function extractProperties(fields, lists) {
+  return [
+    ...fields.filter(({ key }) => !KNOWN_KEYS.has(key)).map(({ key, value }) => ({ key, value })),
+    ...lists.map(({ key, items }) => ({ key, value: items })),
+  ];
 }
 
 // Fenced code blocks hold examples (page templates), not the page's own
@@ -150,8 +179,8 @@ function readAllFiles() {
     try {
       const filePath = path.join(dir, file);
       const raw = fs.readFileSync(filePath, "utf-8");
-      const { meta, fields, tags, body } = parseFrontmatter(raw);
-      if (!meta.id) continue;
+      const { meta, fields, lists, tags, body } = parseFrontmatter(raw);
+      if (!meta.id || !isValidId(meta.id)) continue;
       // A missing date falls back to the file's own date, never to "now":
       // "now" would hide the page from get_stale and pin it to the top.
       const fileDate = () => fs.statSync(filePath).mtime.toISOString();
@@ -163,7 +192,8 @@ function readAllFiles() {
         createdAt: meta.createdAt || fileDate(),
         updatedAt: meta.updatedAt || fileDate(),
         summary: meta.summary || "",
-        properties: extractProperties(fields),
+        status: (meta.status || "").trim(),
+        properties: extractProperties(fields, lists),
         body,
       });
     } catch {
@@ -177,6 +207,28 @@ function findDocById(id) {
   return readAllFiles().find((d) => d.id === id) ?? null;
 }
 
+// Same rule as the app (FrontmatterCodec.isValidID): no path parts in an id.
+function isValidId(id) {
+  return typeof id === "string" && id.length > 0 && id !== "." && !/[\/\\\0]/.test(id) && !id.includes("..");
+}
+
+// Parked and archived pages sit under one Parked row in the app: not in counts or get_stale.
+function isParked(doc) {
+  return ["parked", "archived"].includes((doc.status || "").toLowerCase());
+}
+
+// A category's "<Category> overview" page is shown with the category, not as one of its pages.
+const MCP_CATEGORIES = new Set(["MCP (mine)", "MCP (third-party)"]);
+function isOverview(doc) {
+  const t = doc.title.trim().toLowerCase();
+  return t === doc.category.toLowerCase() + " overview" || (MCP_CATEGORIES.has(doc.category) && t === "mcp overview");
+}
+
+// The pages the app counts in a category: not parked, not the overview.
+function countedPages() {
+  return readAllFiles().filter((d) => !isParked(d) && !isOverview(d));
+}
+
 // ── Tool helpers ────────────────────────────────────────────────────────
 
 function summarize(doc) {
@@ -186,6 +238,7 @@ function summarize(doc) {
     category: doc.category,
     tags: doc.tags,
     summary: doc.summary,
+    status: doc.status || "active",
     createdAt: doc.createdAt,
     updatedAt: doc.updatedAt,
   };
@@ -201,7 +254,7 @@ function serverInstructions() {
   let covers = "";
   try {
     const counts = new Map();
-    for (const d of readAllFiles()) {
+    for (const d of countedPages()) {
       const c = (d.category || "").trim();
       if (c) counts.set(c, (counts.get(c) || 0) + 1);
     }
@@ -218,8 +271,20 @@ function serverInstructions() {
   ].join("\n");
 }
 
+// One version for the app and its server: scripts/bundle-mcp.sh puts the app's version
+// (project.yml MARKETING_VERSION) into the bundle; run from the repo, package.json has it.
+function serverVersion() {
+  // eslint-disable-next-line no-undef
+  if (typeof __OPS_MANUAL_VERSION__ === "string") return __OPS_MANUAL_VERSION__;
+  try {
+    return JSON.parse(fs.readFileSync(new URL("./package.json", import.meta.url), "utf8")).version;
+  } catch {
+    return "0.0.0";
+  }
+}
+
 const server = new McpServer(
-  { name: "personal-ops-manual", version: "2.2.0" },
+  { name: "personal-ops-manual", version: serverVersion() },
   { instructions: serverInstructions() },
 );
 
@@ -273,6 +338,7 @@ server.registerTool(
     inputSchema: { id: z.string().describe("Document id") },
   },
   async ({ id }) => {
+    if (!isValidId(id)) return text({ error: "Not a document id" });
     const doc = findDocById(id);
     if (!doc) return text({ error: "Document not found" });
     return text(doc);
@@ -326,12 +392,12 @@ server.registerTool(
   "list_categories",
   {
     title: "List categories",
-    description: "List all document categories with the number of documents in each.",
+    description: "List all document categories with the number of documents in each, counted as the app counts them: parked and archived pages and a category's overview page are left out.",
     inputSchema: {},
   },
   async () => {
     const counts = {};
-    for (const doc of readAllFiles()) {
+    for (const doc of countedPages()) {
       const cat = doc.category || "Uncategorized";
       counts[cat] = (counts[cat] || 0) + 1;
     }
@@ -348,7 +414,7 @@ server.registerTool(
   {
     title: "Get stale pages",
     description:
-      "Pages that need a look. mode `oldest` (default) sorts by the Verified date on the page (falling back to updatedAt), oldest first. mode `unchecked` returns pages with open `- [ ]` checkboxes and lists them. Read-only; report findings to Kika or the operator, who edit the files.",
+      "Pages that need a look. mode `oldest` (default) sorts by the Verified date on the page (falling back to updatedAt), oldest first. mode `unchecked` returns pages with open `- [ ]` checkboxes and lists them. Read-only; parked and archived pages are left out. Report findings to the operator, who edits the files.",
     inputSchema: {
       mode: z.enum(["oldest", "unchecked"]).optional().describe("oldest (default) or unchecked"),
       category: z.string().optional().describe("Restrict to one category"),
@@ -356,7 +422,7 @@ server.registerTool(
     },
   },
   async ({ mode, category, limit }) => {
-    let docs = readAllFiles();
+    let docs = readAllFiles().filter((d) => !isParked(d));
     if (category) docs = docs.filter((d) => d.category === category);
     const rows = docs.map((d) => ({
       id: d.id,
@@ -442,12 +508,23 @@ server.registerTool(
     try {
       fs.mkdirSync(path.dirname(file), { recursive: true });
       if (!fs.existsSync(file)) fs.writeFileSync(file, INBOX_HEADER, "utf-8");
-      fs.appendFileSync(file, line + "\n", "utf-8");
+      // A file that does not end with a newline (edited by hand) gets one first, so the
+      // report starts on its own line.
+      const size = fs.statSync(file).size;
+      let lead = "";
+      if (size > 0) {
+        const fd = fs.openSync(file, "r");
+        const last = Buffer.alloc(1);
+        fs.readSync(fd, last, 0, 1, size - 1);
+        fs.closeSync(fd);
+        if (last[0] !== 0x0a) lead = "\n";
+      }
+      fs.appendFileSync(file, lead + line + "\n", "utf-8");
     } catch (error) {
       if (error.code !== "EPERM" && error.code !== "EACCES") throw error;
       return text({
         ok: false,
-        error: `The ${INBOX_DIR}/ folder is missing or locked, so the report was not filed. Tell Kika the inbox needs the operator: ops-lock lock (re)opens it. Your report was: ${line}`,
+        error: `The ${INBOX_DIR}/ folder is missing or locked, so the report was not filed. Tell the owner of this manual that the inbox needs the operator: ops-lock lock (re)opens it. Your report was: ${line}`,
       });
     }
     return text({ ok: true, file, line, open: parseReports().filter((r) => !r.handled).length });

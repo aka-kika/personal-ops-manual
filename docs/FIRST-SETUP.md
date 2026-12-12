@@ -26,20 +26,26 @@ well: the pages are plain Markdown.
 
 The server ships inside the app; it needs Node 18 or newer (`node --version`).
 In Settings, Agents, press Connect next to each agent the app finds (Claude
-Code, Claude Desktop, Cursor, Grok, OpenCode, Goose, Hermes, Muse). Each
-settings file is copied beside itself first and only the manual's own entry
-is touched; the "..." menu has Remove and Copy the line. Copy for Claude, at
-the top, hands the same job to Claude Code.
+Code, Claude Desktop, Cursor, Grok, OpenCode, Goose, Hermes, Muse). Only the
+manual's own entry is added or removed. Before the app first changes a file,
+it keeps a copy beside it; a JSON file is written back in two-space layout.
+Claude Code changes its own file (the app runs `claude mcp add`). The "..."
+menu has Remove and Copy the line. Copy for Claude, at the top, hands the same
+job to Claude Code.
 
-Any other MCP client gets the same line by hand:
+Any other MCP client needs the same two parts: Node by its full path (agents
+start servers without your shell's PATH; `command -v node` prints it) and the
+server file inside the app. For Claude Code by hand, for example:
 
 ```bash
-claude mcp add --scope user personal-ops-manual -- node "/Applications/Personal Ops Manual.app/Contents/Resources/ops-manual-mcp.mjs"
+claude mcp add --scope user personal-ops-manual -- "$(command -v node)" "/Applications/Personal Ops Manual.app/Contents/Resources/ops-manual-mcp.mjs"
 ```
 
+Other clients take the same command and argument in their own settings file.
+
 Built from source instead: `cd mcp && npm install`, then point agents at
-`mcp/server.mjs`. The server finds the folder through the app's setting, or
-`OPS_MANUAL_DIR`, or the default path. Check with a `list_categories` call
+`mcp/server.mjs`. The server finds the folder through `OPS_MANUAL_DIR` first,
+then the app's setting, then the default path. Check with a `list_categories` call
 from one agent.
 
 ## 3. Install the skills
@@ -89,9 +95,10 @@ Rules while gathering:
 - **Link pages** with `[[Title]]` in a `## Related` section: agent to its MCP
   servers, service to its job and host, domain to its deployment.
 - **Finish every page** with the rule and `> **Verified** YYYY-MM-DD by <how>`.
-- Use the app's New Document (or Load Markdown File on a draft) for the first
-  pages so the frontmatter and file names are right; after that, edit files
-  directly following the operator skill.
+- Create each page as a file by hand, following the operator skill: its file
+  name rule, its frontmatter key order and its page shape. The app only reads
+  pages; it shows at once whether a new page parses (a page with no id does
+  not show, and All Documents says how many could not be read).
 
 ## 5. Hand over
 

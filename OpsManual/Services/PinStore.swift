@@ -17,7 +17,7 @@ final class PinStore {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        overrides = defaults.dictionary(forKey: AppSettings.pinOverridesKey) as? [String: Bool] ?? [:]
+        overrides = ShotMode.isActive ? [:] : defaults.dictionary(forKey: AppSettings.pinOverridesKey) as? [String: Bool] ?? [:]
     }
 
     func isPinned(_ doc: OpsDocument) -> Bool { overrides[doc.id] ?? doc.isPinnedInPage }
@@ -25,7 +25,7 @@ final class PinStore {
     func toggle(_ doc: OpsDocument) {
         let pinned = !isPinned(doc)
         overrides[doc.id] = pinned == doc.isPinnedInPage ? nil : pinned
-        defaults.set(overrides, forKey: AppSettings.pinOverridesKey)
+        if !ShotMode.isActive { defaults.set(overrides, forKey: AppSettings.pinOverridesKey) }
     }
 
     /// Pinned pages first; each group keeps the order it came in.

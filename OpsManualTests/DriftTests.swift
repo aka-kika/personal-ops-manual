@@ -30,7 +30,7 @@ final class DriftCheckTests: XCTestCase {
         XCTAssertEqual(port.subject, "4319")
         XCTAssertEqual(port.expected, "node")
 
-        let job = try DriftCheck.parse("launchd com.akakika.socials running").get()
+        let job = try DriftCheck.parse("launchd com.example.nightly running").get()
         XCTAssertTrue(job.wantsRunning)
 
         let cli = try DriftCheck.parse("cli gh 2.103.3").get()
@@ -133,7 +133,7 @@ final class DriftEvaluatorTests: XCTestCase {
 @MainActor
 final class DriftMonitorTests: XCTestCase {
     private func makeDefaults() throws -> UserDefaults {
-        try XCTUnwrap(UserDefaults(suiteName: "ops-drift-\(UUID().uuidString)"))
+        try XCTUnwrap(UserDefaults.forTest("ops-drift", in: self))
     }
 
     func testCheckKeepsResultsAcrossLaunches() async throws {

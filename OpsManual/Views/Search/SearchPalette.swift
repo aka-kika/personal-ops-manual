@@ -9,7 +9,7 @@ import AppKit
 struct SearchPalette: View {
     @Bindable var store: DocumentStore
     @Bindable var state: AppState
-    @State private var query = ""
+    @State private var query = ShotMode.current.search ?? ""
     @State private var highlighted: String?
     @FocusState private var focused: Bool
 
@@ -53,7 +53,10 @@ struct SearchPalette: View {
         .frame(width: Self.width, height: Self.height)
         .background(OpsTheme.canvas)
         .defaultFocus($focused, true)
-        .onAppear { focusField() }
+        .onAppear {
+            focusField()
+            if !query.isEmpty { highlighted = hits.first?.id }
+        }
         .onExitCommand(perform: close)
         .background(FieldFocuser(placeholder: Self.placeholder))
         .onChange(of: query) { highlighted = hits.first?.id }

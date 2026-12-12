@@ -120,11 +120,12 @@ final class GitHubMonitor {
     // MARK: Keeping the last refresh
 
     private func save() {
+        guard !ShotMode.isActive else { return }   // picture run: leave the owner's snapshot alone
         if let data = try? JSONEncoder().encode(snapshot) { defaults.set(data, forKey: AppSettings.githubSnapshotKey) }
     }
 
     private func restore() {
-        guard let data = defaults.data(forKey: AppSettings.githubSnapshotKey),
+        guard !ShotMode.isActive, let data = defaults.data(forKey: AppSettings.githubSnapshotKey),
               let saved = try? JSONDecoder().decode(GitHubSnapshot.self, from: data) else { return }
         snapshot = saved
     }

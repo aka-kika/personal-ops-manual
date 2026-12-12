@@ -14,8 +14,8 @@ settings:
     SWIFT_VERSION: "6.0"
     MACOSX_DEPLOYMENT_TARGET: "26.0"
     PRODUCT_NAME: Personal Ops Manual
-    MARKETING_VERSION: "2.5.0"
-    CURRENT_PROJECT_VERSION: "16"
+    MARKETING_VERSION: "2.5.1"
+    CURRENT_PROJECT_VERSION: "17"
     CODE_SIGN_STYLE: Manual
     CODE_SIGN_IDENTITY: "-"
     ENABLE_HARDENED_RUNTIME: NO
@@ -53,15 +53,12 @@ targets:
       properties:
         CFBundleName: Personal Ops Manual
         CFBundleDisplayName: Personal Ops Manual
-        CFBundleShortVersionString: "2.5.0"
-        CFBundleVersion: "16"
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         LSMinimumSystemVersion: "26.0"
         NSHighResolutionCapable: true
         NSPrincipalClass: NSApplication
         CFBundlePackageType: APPL
-        CFBundleURLTypes:
-          - CFBundleURLName: com.kikalab.opsmanual
-            CFBundleURLSchemes: [opsmanual]
   OpsManualTests:
     type: bundle.unit-test
     platform: macOS
@@ -75,7 +72,44 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.kikalab.opsmanual.tests
         TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Personal Ops Manual.app/Contents/MacOS/Personal Ops Manual"
         BUNDLE_LOADER: "$(TEST_HOST)"
+  # The tests that need no window: Models and Services compiled into the bundle itself under
+  # the app's module name, so the same test files build here without the app as host.
+  # ./scripts/test-logic.sh runs them headless (release.sh too). The full suite stays above.
+  OpsManualLogicTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: OpsManual/Models
+      - path: OpsManual/Services
+      - path: OpsManual/Views/List/ListDate.swift
+      - path: OpsManual/Views/Sidebar/CategoryIcons.swift
+      - path: OpsManual/App/Navigation.swift
+      - path: OpsManual/App/ShotMode.swift
+      - path: OpsManual/App/AppState.swift
+      - path: OpsManual/App/OpenFileLimit.swift
+      - path: OpsManual/Views/List/PageLinks.swift
+      - path: OpsManual/App/WhatsNew.swift
+      - path: OpsManual/Theme
+      # Left out: tests of views and the reader (they need SwiftUI, AppKit or swift-markdown)
+      # and What's new (it reads the notes from the app bundle).
+      - path: OpsManualTests
+        excludes: [MarkdownTextTests.swift, MarkdownInlineTests.swift, TitlebarOverlayTests.swift,
+                   TableLayoutTests.swift, WhatsNewTests.swift]
+    settings:
+      base:
+        PRODUCT_NAME: OpsManualLogicTests
+        PRODUCT_MODULE_NAME: OpsManual
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.kikalab.opsmanual.logictests
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) LOGIC_TESTS"
 schemes:
+  OpsManualLogic:
+    build:
+      targets:
+        OpsManualLogicTests: [test]
+    test:
+      config: Debug
+      targets: [OpsManualLogicTests]
   OpsManual:
     build:
       targets:

@@ -1,6 +1,5 @@
 ---
 name: personal-ops-manual
-version: 2.1
 description: >
   Use when the owner asks about their own technical setup: machines, network
   nodes, which service runs on which port, launch agents and scheduled jobs,
@@ -29,7 +28,7 @@ change on disk shows up without touching the app.
 |---|---|
 | Documents folder (the truth) | chosen in the app's Settings, General; default `~/Documents/Personal Ops Manual/` |
 | App | `/Applications/Personal Ops Manual.app` |
-| MCP server | `mcp/server.mjs` in the app repo |
+| MCP server | inside the app, `Contents/Resources/ops-manual-mcp.mjs` (source: `mcp/server.mjs` in the app repo) |
 | Inbox for reports | `_inbox/reports.md` inside the documents folder |
 
 The folder is standalone: every page carries the facts it needs and never
@@ -100,8 +99,9 @@ for a reader that is a request to file a report.
 - **Never write, create, rename, move, or delete anything in the documents
   folder.** Not a page, not a new page, not a draft next to it.
 - **Never type into `_inbox/reports.md` by hand.** Only `report_change`
-  writes there; a hand-typed line does not match the inbox format, so the
-  operator never sees it.
+  writes there in the inbox format. A hand-typed line shows up only as
+  "typed by hand" (`malformed` in `list_reports`), without the page, the
+  evidence or who filed it.
 - **No `report_change` in your tool list?** Stop. Tell the owner the report you
   would file (page, what it says, what is true now, evidence) and that your
   personal-ops-manual MCP server is not connected. Do not work around it.
@@ -117,7 +117,7 @@ for a reader that is a request to file a report.
 |---|---|
 | "The owner asked me to add it, so I edit the page" | Asked a reader = file a report. |
 | "The MCP is missing, I'll just edit the file" | Stop and tell the owner. |
-| "I'll append the report to reports.md myself" | Invisible to the operator. Use `report_change`. |
+| "I'll append the report to reports.md myself" | It arrives as a bare "typed by hand" line. Use `report_change`. |
 | "Operation not permitted, let me unlock it" | The lock is the rule. Report instead. |
 
 ## House style of the pages (so you can read them well)

@@ -3,7 +3,7 @@ import SwiftUI
 struct FrontmatterDisclosure: View {
     let doc: OpsDocument
     let showRaw: Bool
-    @State private var expanded = false
+    @State private var expanded = ShotMode.current.frontmatter
 
     private var rows: [(String, String)] {
         var r: [(String, String)] = [

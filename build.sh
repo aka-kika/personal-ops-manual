@@ -3,6 +3,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 ./scripts/bundle-mcp.sh
+./scripts/sync-skill.sh    # Settings > Skills hands out the repo's own text
+./scripts/check-icons.py   # icons Apple's SVG reader would draw wrong
 xcodegen generate
 xcodebuild -project OpsManual.xcodeproj -scheme OpsManual -configuration Release \
   -derivedDataPath build CODE_SIGN_IDENTITY="-" build -quiet

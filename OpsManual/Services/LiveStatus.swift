@@ -114,7 +114,7 @@ final class LiveStatusMonitor {
         self.appStoreProbe = appStoreProbe
         self.defaults = defaults
         // The last App Store answer shows at once; the pane reads again when it opens.
-        if let data = defaults.data(forKey: Self.appStoreKey),
+        if !ShotMode.isActive, let data = defaults.data(forKey: Self.appStoreKey),
            let saved = try? JSONDecoder().decode(SavedAppStore.self, from: data) {
             facts.appStore = saved.states
             facts.appStoreAt = saved.at
@@ -127,7 +127,8 @@ final class LiveStatusMonitor {
     /// Reads `asc status` for each app id, all at once (about 3 s each). `force` (Cmd-R)
     /// reads again even when the last read is under a minute old.
     func refreshAppStore(ids: [String], force: Bool = false) async {
-        guard !ids.isEmpty, !isFetchingAppStore else { return }
+        // Picture run: no App Store check (it would show and save the owner's apps).
+        guard !ids.isEmpty, !isFetchingAppStore, !ShotMode.isActive else { return }
         if !force, let at = facts.appStoreAt, Date().timeIntervalSince(at) < 60,
            ids.allSatisfy({ facts.appStore?[$0] != nil || facts.appStoreFailed.contains($0) }) { return }
         isFetchingAppStore = true
@@ -155,7 +156,8 @@ final class LiveStatusMonitor {
     /// Fetches again when the last fetch is older than a minute (the pane calls this on appear).
     func refreshIfStale(labels: [String]) async {
         if let at = facts.fetchedAt, Date().timeIntervalSince(at) < 60, labels.allSatisfy({ facts.exitCodes[$0] != nil }) { return }
-        guard !isFetching else { return }
+        // Picture run: no Tailscale, mcpock or launchctl reads (they would show the owner's Mac).
+        guard !isFetching, !ShotMode.isActive else { return }
         isFetching = true
         let probe = self.probe
         let previous = facts

@@ -1,15 +1,13 @@
 import SwiftUI
 import Observation
 
-enum SidebarSelection: Hashable {
-    case all, recent, inbox, drift, parked, mcp, category(String)
-}
-
 /// What the window shows. The app only reads (2.4.0): no editor, no new page, no trash.
 @MainActor
 @Observable
 final class AppState {
     var selection: SidebarSelection = .all
+    /// The sidebar's toggle button and View > Hide Sidebar (Control-Command-S) both flip this.
+    var sidebarShown = true
     var selectedDocID: String?
     /// The page picked in the Drift list (Drift shows its claims, not the page).
     var driftPageID: String?

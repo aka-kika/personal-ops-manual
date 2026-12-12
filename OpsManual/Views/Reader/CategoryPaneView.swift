@@ -1,9 +1,8 @@
 import SwiftUI
 import AppKit
 
-/// The right pane when a category is picked and no page is (Kika, 2026-11-06,
-/// mockups category-pane-v4 and v5): what lives here, one quiet status line with one
-/// small calm visual, last changed. No boxes, no tiles, no big numbers.
+/// The right pane when a category is picked and no page is (Kika, 2026-11-06): what
+/// lives here, one quiet status line with one small calm visual, last changed. No boxes, no tiles, no big numbers.
 struct CategoryPaneView: View {
     /// The row's name: a category, or "MCP" for the two MCP categories together.
     let title: String
@@ -24,8 +23,10 @@ struct CategoryPaneView: View {
 
     var body: some View {
         let docs = self.docs
-        let status = CategoryStatus.compute(title: title, .init(docs: docs, checkResults: drift.checkResults,
-                                                                github: github.snapshot, facts: live.facts))
+        // Picture run: no status that reads this Mac (Tailscale names, launch jobs, ports, repos).
+        let status = ShotMode.isActive && CategoryStatus.readsThisMac(title) ? CategoryStatus()
+            : CategoryStatus.compute(title: title, .init(docs: docs, checkResults: drift.checkResults,
+                                                         github: github.snapshot, facts: live.facts))
         VStack(spacing: 0) {
             ColumnHeader {
                 if title == AppStorePage.category && live.isFetchingAppStore {

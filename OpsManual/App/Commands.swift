@@ -41,6 +41,13 @@ struct OpsCommands: Commands {
                 .keyboardShortcut("r", modifiers: .command)
             }
         }
+        // The sidebar's toggle names this shortcut in its help; without a menu item it did nothing.
+        CommandGroup(before: .toolbar) {
+            Button(state.sidebarShown ? "Hide Sidebar" : "Show Sidebar") {
+                withAnimation(.easeOut(duration: 0.2)) { state.sidebarShown.toggle() }
+            }
+            .keyboardShortcut("s", modifiers: [.control, .command])
+        }
         CommandGroup(after: .help) {
             Button("What's New in Personal Ops Manual") {
                 state.whatsNew = WhatsNew.notes(for: WhatsNew.currentVersion)

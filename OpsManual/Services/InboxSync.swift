@@ -20,7 +20,8 @@ import Foundation
 /// Every line has the report_change shape, so list_reports reads them unchanged.
 /// One line per page and claim: a line that still applies stays as it is, one whose
 /// fact holds again is removed, a new mismatch is added once. Ticked lines are left
-/// for the operator. The readers' lines are never changed.
+/// for the operator. The readers' lines are never changed; one found under an Out of
+/// date heading (written there by another agent) moves back to the readers.
 enum InboxSync {
     enum Section: String, CaseIterable, Sendable {
         case github = "## Out of date: GitHub"
@@ -47,9 +48,13 @@ enum InboxSync {
     static func isMacFact(_ result: DriftResult) -> Bool { result.kind != .repo || result.claim == "Path" }
 
     /// The two sections from the checks: results and the GitHub results.
-    static func sections(checks: [DriftResult], repo: [DriftResult], githubRead: Bool) -> (github: [Finding]?, mac: [Finding]) {
+    /// The Mac section is nil (left as it is) when the pages folder could not be read: a check
+    /// over no pages then knows nothing, and must not clear every open line. A folder that was
+    /// read and has no checks left clears the lines whose facts hold again.
+    static func sections(checks: [DriftResult], repo: [DriftResult], githubRead: Bool,
+                         folderRead: Bool = true) -> (github: [Finding]?, mac: [Finding]?) {
         let github = githubRead ? findings(from: repo.filter { !isMacFact($0) }) : nil
-        return (github, findings(from: checks + repo.filter(isMacFact)))
+        return (github, folderRead ? findings(from: checks + repo.filter(isMacFact)) : nil)
     }
 
     static func findings(from results: [DriftResult]) -> [Finding] {
@@ -98,6 +103,10 @@ enum InboxSync {
             readers.append(line)
         }
 
+        // A reader's open line can end up under an Out of date heading (report_change
+        // appends at the end, and the operator may tidy the file): it goes back to the
+        // readers instead of being taken for a fixed finding and dropped.
+        var movedToReaders: [String] = []
         func merged(_ section: Section, _ fresh: [Finding]?) -> [String] {
             let old = existing[section] ?? []
             guard let fresh else { return old }
@@ -107,6 +116,10 @@ enum InboxSync {
             for line in old {
                 guard let report = InboxReport.parse(line).first, !report.malformed else { out.append(line); continue }
                 let k = key(page: report.page, what: report.what)
+                if !report.handled, !Section.allCases.contains(where: { $0.agent == report.agent.lowercased() }) {
+                    movedToReaders.append(line)
+                    continue
+                }
                 if report.handled {
                     out.append(line); covered.insert(k)          // the operator ticked it: theirs to delete
                 } else if let finding = wanted[k], !covered.contains(k) {
@@ -132,7 +145,7 @@ enum InboxSync {
         out.append("")
         if !gh.isEmpty { out += [Section.github.rawValue] + gh + [""] }
         if !mc.isEmpty { out += [Section.mac.rawValue] + mc + [""] }
-        var body = readers
+        var body = movedToReaders + readers
         while let first = body.first, first.trimmingCharacters(in: .whitespaces).isEmpty { body.removeFirst() }
         while let last = body.last, last.trimmingCharacters(in: .whitespaces).isEmpty { body.removeLast() }
         out.append(readersHeading)
@@ -145,9 +158,10 @@ enum InboxSync {
     static func write(github: [Finding]?, mac: [Finding]?, inboxURL: URL, at date: Date = Date()) throws -> String {
         let fm = FileManager.default
         try fm.createDirectory(at: inboxURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-        let old = (try? String(contentsOf: inboxURL, encoding: .utf8)) ?? ""
+        // Empty only when there is no file yet: one that cannot be read is left alone.
+        let old = try SafeFile.readText(inboxURL) ?? ""
         let new = apply(to: old, github: github, mac: mac, at: date)
-        if new != old { try new.write(to: inboxURL, atomically: true, encoding: .utf8) }
+        if new != old { try SafeFile.write(Data(new.utf8), to: inboxURL) }
         return new
     }
 }

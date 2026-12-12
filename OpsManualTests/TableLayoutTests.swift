@@ -15,9 +15,9 @@ final class TableLayoutTests: XCTestCase {
     }
 
     func testLongerStringYieldsWiderColumn() {
-        let short = TableLayout.columnWidths(header: ["Machine"], rows: [["the-zen"]])[0]
+        let short = TableLayout.columnWidths(header: ["Machine"], rows: [["harbor"]])[0]
         let longer = TableLayout.columnWidths(header: ["Machine"],
-                                              rows: [["the-zen (Mac Studio, main workstation)"]])[0]
+                                              rows: [["harbor (Mac Studio, main workstation)"]])[0]
         XCTAssertGreaterThan(longer, short)
         XCTAssertLessThanOrEqual(longer, TableLayout.maxColumnWidth)
         XCTAssertGreaterThanOrEqual(short, TableLayout.minColumnWidth)
@@ -27,7 +27,7 @@ final class TableLayoutTests: XCTestCase {
         let long = String(repeating: "x", count: 400)
         let widths = TableLayout.columnWidths(header: ["Machine", "RAM", "GPU", "Role"],
                                               rows: [["studio-pc", "128 GB", "RTX 4090", long],
-                                                     ["the-zen", "64 GB", "M2 Max", "daily driver"]])
+                                                     ["harbor", "64 GB", "M2 Max", "daily driver"]])
         XCTAssertEqual(widths.count, 4)
         for width in widths {
             XCTAssertGreaterThanOrEqual(width, TableLayout.minColumnWidth)
@@ -65,9 +65,9 @@ final class TableLayoutTests: XCTestCase {
     }
 
     func testStringConvenienceMatchesNonCodeCells() {
-        let viaStrings = TableLayout.columnWidths(header: ["Machine"], rows: [["the-zen (Mac Studio)"]])
+        let viaStrings = TableLayout.columnWidths(header: ["Machine"], rows: [["harbor (Mac Studio)"]])
         let viaCells = TableLayout.columnWidths(header: [TableLayout.Cell("Machine")],
-                                                rows: [[TableLayout.Cell("the-zen (Mac Studio)")]])
+                                                rows: [[TableLayout.Cell("harbor (Mac Studio)")]])
         XCTAssertEqual(viaStrings, viaCells)
     }
 }

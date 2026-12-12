@@ -4,7 +4,8 @@ import XCTest
 @MainActor
 final class PinStoreTests: XCTestCase {
     private var defaults: UserDefaults!
-    private let suite = "PinStoreTests"
+    // A full path: the store is a file in the temp folder, never in ~/Library/Preferences.
+    private let suite = FileManager.default.temporaryDirectory.appendingPathComponent("PinStoreTests").path
 
     override func setUp() {
         super.setUp()

@@ -22,6 +22,9 @@ struct DriftListView: View {
             } title: {
                 ColumnTitle(title: "Drift", subtitle: subtitle)
             }
+            if let why = store.inboxWriteError {
+                ColumnNotice(text: "What is out of date could not be written to the inbox", detail: why)
+            }
             if drift.driftedPages.isEmpty {
                 EmptyState(text: drift.results.isEmpty ? "Nothing to check" : "No drift")
             } else {

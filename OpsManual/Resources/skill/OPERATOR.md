@@ -1,6 +1,5 @@
 ---
 name: ops-manual-operator
-version: 2.4
 description: >
   The operator skill for the Personal Ops Manual: the one agent allowed to
   create, edit, and delete pages. Use when the owner says "add it to the ops
@@ -26,7 +25,7 @@ reasoning in `docs/PHILOSOPHY.md` of the app repo.
 | Documents folder (the truth) | chosen in the app's Settings, General; default `~/Documents/Personal Ops Manual/` |
 | Inbox | `_inbox/reports.md` inside the documents folder |
 | App | `/Applications/Personal Ops Manual.app` |
-| MCP server (read-only on pages, seven tools) | `mcp/server.mjs` in the app repo |
+| MCP server (read-only on pages, seven tools) | inside the app, `Contents/Resources/ops-manual-mcp.mjs` (source: `mcp/server.mjs` in the app repo) |
 | Reader skill (every agent) | `skill/SKILL.md` in the app repo, or Settings, Skills |
 | This skill | your own skills folder, for example `~/.claude/skills/ops-manual-operator/SKILL.md`; a copy ships in the app under Settings, Skills |
 
@@ -43,7 +42,7 @@ reasoning in `docs/PHILOSOPHY.md` of the app repo.
    line, after telling the owner in your report which reports you applied and
    which you did not and why. The file keeps its header and the open lines only.
    If `list_reports` is not in your tool list, your MCP process started
-   before the inbox existed (server 2.1.0): reconnect the server (reconnect in your client, or a new session) rather than
+   before the inbox existed: reconnect the server (reconnect in your client, or a new session) rather than
    working around it. The file is created by the first report; until then
    the inbox is empty, not missing.
    `list_reports` also returns `malformed`: checkbox lines someone typed into
@@ -88,7 +87,8 @@ scripts/ops-lock.sh lock               # when you are done, always
 Edit the file directly with your file tools. The app watches the folder and
 shows the change at once; the MCP reads the same file on the next call.
 
-- **Frontmatter stays exactly as the app writes it.** Fixed key order:
+- **Only what is.** No absences ("X is not on the agent's server list", "not in that app", "no agent uses it"), no history ("removed", "renamed from", "no longer", "was"), no decision stories ("on purpose", "the owner's call", "(name, date)"). Write the present fact only; the why and the story go to the owner's own history notes. Exceptions: the Verified line, `## To confirm` boxes, and warnings that prevent a real mistake today.
+- **Frontmatter keeps one fixed shape** (the app and the server read it this way). Fixed key order:
   `title`, `category`, `summary` (omit when empty), `tags` (a YAML list, or
   `  []`), `createdAt`, `updatedAt`, `id`, then the custom keys in their stored
   order (for example `type`, `date`, `status`, `icon`). A value containing any
@@ -96,7 +96,7 @@ shows the change at once; the MCP reads the same file on the next call.
   `\"`. Nothing else is quoted. One blank line between the closing `---` and
   the body.
 - **`updatedAt`** becomes the current time in ISO 8601 UTC with milliseconds
-  (`2026-09-14T15:04:05.000Z`) whenever the body or a field changes.
+  (`2026-09-14T15:04:05.000Z`) whenever the body or a field changes. Take the time from `date -u +%Y-%m-%dT%H:%M:%S.000Z`, never a guessed or round one: a time in the future pins the page above the real recent ones in the app.
   `createdAt` never changes. `date` (the custom key) stays the creation date.
 - **The Verified line is the page's signature.** The last block of every page
   is a rule, then `> **Verified** YYYY-MM-DD by <how>`: the command you ran,
@@ -214,15 +214,15 @@ when you verify a page; leave them out when nothing on the page is checkable
 here (a remote host).
 
 ```yaml
-repo: aka-kika/personal-ops-manual
-path: ~/_KIKA_MAIN/_INFRA/apps/ops-manual
-url: https://ops-manual.akakika.com
+repo: example-user/example-app
+path: ~/Projects/example-app
+url: https://example.com
 checks:
-  - app "Personal Ops Manual" 2.4.0 notarized
-  - mcp personal-ops-manual
+  - app "Example App" 1.4.0 notarized
+  - mcp example-app
   - port 4319 node
-  - launchd com.akakika.socials running
-  - cli gh 2.103.3
+  - launchd com.example.nightly running
+  - cli gh 2.60.0
 ```
 
 - `repo:` the GitHub repo (owner/name), on GitHub, MCP and CLI tool pages: the
@@ -255,8 +255,9 @@ takes the product or repo name (`Feed Mac`, `reed.md`).
   node -e 'const t="TITLE";const id=Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8);const s=t.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,60)||"untitled";console.log(s+"-"+id+".md", id)'
   ```
 
-- The cheapest correct way is the app itself: New Document, or Load Markdown
-  File on a draft. It writes the frontmatter and the name for you.
+- Write the file by hand with the frontmatter in the fixed order above. The
+  app only reads: it shows the page as soon as the file is saved, and counts
+  a page it cannot read in All Documents.
 - Categories are fixed unless the owner adds one: Machines, Services,
   Self-hosted, Automations, Agents, MCP (mine), MCP (third-party), Skills,
   Domains, Deployments, Recovery (backup pages go here too), APIs,

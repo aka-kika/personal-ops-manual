@@ -7,7 +7,7 @@ import ServiceManagement
 /// strip of icon-over-name tabs (General first, About last), and the open pane under it.
 struct SettingsView: View {
     @Bindable var store: DocumentStore
-    @State private var tab = SettingsTab.general
+    @State private var tab = ShotMode.current.settings ?? SettingsTab.general
 
     var body: some View {
         VStack(spacing: 0) {
@@ -50,29 +50,6 @@ enum SettingsMetrics {
     static let titleCenterY: CGFloat = 26
 }
 
-/// The Settings tabs. General first, About last; Agents and Skills between.
-enum SettingsTab: String, CaseIterable, Identifiable {
-    case general, agents, skills, about
-
-    var id: String { rawValue }
-    var title: String {
-        switch self {
-        case .general: "General"
-        case .agents: "Agents"
-        case .skills: "Skills"
-        case .about: "About"
-        }
-    }
-    /// By meaning, from the manual's symbol list (no sparkles: Kika, 2026-12-12).
-    var symbol: String {
-        switch self {
-        case .general: "gearshape"
-        case .agents: "point.3.connected.trianglepath.dotted"
-        case .skills: "text.page"
-        case .about: "info.circle"
-        }
-    }
-}
 
 /// The band across the top: the open pane's name on the traffic lights' row, then one tab
 /// per pane, the open one on a soft grey fill (never the accent), then a hairline.

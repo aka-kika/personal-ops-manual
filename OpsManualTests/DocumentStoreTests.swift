@@ -54,6 +54,25 @@ final class DocumentStoreTests: XCTestCase {
         XCTAssertTrue(snippet.contains("Personal Ops Manual MCP"), snippet)
     }
 
+    func testSearchSnippetWithALetterThatGrowsWhenLowercased() throws {
+        // U+0130 (İ) lowercases to two characters; a range from the lowercased body crashed.
+        let body = String(repeating: "İstanbul İzmir ", count: 20) + "the gateway restarts at night"
+        try write("t-1.md", page("Turkey", id: "1", body: body))
+        let store = DocumentStore(folder: dir, watch: false)
+        let snippet = try XCTUnwrap(store.search("gateway").first?.snippet)
+        XCTAssertTrue(snippet.contains("gateway restarts"), snippet)
+    }
+
+    // A16: a page that cannot be shown is counted, not silently dropped.
+    func testUnreadablePagesAreCounted() throws {
+        try write("good-1.md", page("Good", id: "1", body: "x"))
+        try write("no-id.md", "---\ntitle: No id\ncategory: Ops\n---\n\nbody\n")
+        try Data([0x2D, 0x2D, 0x2D, 0x0A, 0xFF, 0xFE]).write(to: dir.appendingPathComponent("binary.md"))
+        let store = DocumentStore(folder: dir, watch: false)
+        XCTAssertEqual(store.documents.map(\.id), ["1"])
+        XCTAssertEqual(store.skippedFiles, ["binary.md", "no-id.md"])
+    }
+
     func testSearchMatchesSummary() throws {
         try write("a-1.md", "---\ntitle: Alpha\ncategory: Ops\nsummary: Restart the gateway\ntags:\n  []\ncreatedAt: 2026-09-13T10:00:00.000Z\nupdatedAt: 2026-09-13T10:00:00.000Z\nid: 1\n---\n\nbody\n")
         let store = DocumentStore(folder: dir, watch: false)

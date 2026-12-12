@@ -17,6 +17,9 @@ struct InboxListView: View {
             } title: {
                 ColumnTitle(title: "Inbox", subtitle: reports.isEmpty ? "No open reports" : reports.count == 1 ? "1 open report" : "\(reports.count) open reports")
             }
+            if let why = store.inboxWriteError {
+                ColumnNotice(text: "The last check could not write the inbox", detail: why)
+            }
             if reports.isEmpty {
                 EmptyState(text: "Nothing waiting for the operator")
             } else {
@@ -165,7 +168,7 @@ struct InboxDetailView: View {
                     DriftNote(symbol: "tray", text: report.malformed
                         ? "This line was typed into the inbox by hand, not filed with report_change. The operator checks it like a report, then deletes it."
                         : report.outOfDate
-                            ? "Written by the app's check. The operator checks the fact, updates the page and removes the line; once the fact holds again the line goes away by itself."
+                            ? "Written by the app's check. The operator checks the fact and updates the page; once the fact holds again, the next check takes the line away."
                             : "Read only. The operator applies what is true to the page, then ticks the line in _inbox/reports.md.")
                 }
                 .frame(maxWidth: 640, alignment: .leading)

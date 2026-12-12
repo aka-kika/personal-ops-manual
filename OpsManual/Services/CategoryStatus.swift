@@ -1,9 +1,9 @@
 import Foundation
 
-/// The category pane (Kika, 2026-11-06, mockups category-pane-v4 and v5): what lives
-/// here, one quiet status line, last changed. Status is plain text: numbers in normal
-/// weight, peach only where something needs care, zeros said in words. v5 adds one
-/// small visual beside it: a thin ring, thin segments, or one line of dates.
+/// The category pane (Kika, 2026-11-06): what lives here, one quiet status line, last
+/// changed. Status is plain text: numbers in normal weight, peach only where something
+/// needs care, zeros said in words, and one small visual beside it: a thin ring, thin
+/// segments, or one line of dates.
 struct CategoryStatus: Equatable {
     struct Part: Equatable {
         var text: String
@@ -68,6 +68,12 @@ struct CategoryStatus: Equatable {
         case AppStorePage.category: return appStore(input)
         default: return generic(input)
         }
+    }
+
+    /// Categories whose status line comes from this Mac rather than from the pages:
+    /// Tailscale, mcpock, launch jobs, ports, repos, App Store Connect.
+    static func readsThisMac(_ title: String) -> Bool {
+        [GitHubMatcher.category, "Machines", "MCP", "Automations", "Services", "Self-hosted", AppStorePage.category].contains(title)
     }
 
     static func github(_ input: Inputs) -> CategoryStatus {

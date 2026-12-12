@@ -14,6 +14,7 @@ struct MarkdownBlockView: View {
                 .padding(.top, headingTop(h.level))
                 .padding(.bottom, 6)
                 .textSelection(.enabled)
+                .id(ShotMode.headingAnchor(h.plainText))
         case let p as Paragraph where p.childCount == 1 && p.child(at: 0) is Markdown.Image:
             ImageBlock(image: p.child(at: 0) as! Markdown.Image, baseURL: baseURL)
         case let p as Paragraph:

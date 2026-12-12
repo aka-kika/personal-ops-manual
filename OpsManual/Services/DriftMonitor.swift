@@ -125,12 +125,13 @@ final class DriftMonitor {
     }
 
     private func save() {
+        guard !ShotMode.isActive else { return }   // picture run: leave the owner's results alone
         let saved = Saved(results: checkResults, repoResults: repoResults, lastChecked: lastChecked, duration: lastDuration)
         if let data = try? JSONEncoder().encode(saved) { defaults.set(data, forKey: AppSettings.driftResultsKey) }
     }
 
     private func restore() {
-        guard let data = defaults.data(forKey: AppSettings.driftResultsKey),
+        guard !ShotMode.isActive, let data = defaults.data(forKey: AppSettings.driftResultsKey),
               let saved = try? JSONDecoder().decode(Saved.self, from: data) else { return }
         checkResults = saved.results
         repoResults = saved.repoResults ?? []

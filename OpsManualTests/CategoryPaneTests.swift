@@ -8,13 +8,18 @@ private func doc(_ title: String, _ category: String, body: String = "", props: 
 
 final class LiveSourcesTests: XCTestCase {
     func testTailscaleNamesPhonesByTheirDNSName() throws {
+        // Order: this Mac first, then online before offline, then A to Z. The names are
+        // picked so each part shows: "anchor" sorts before this Mac but comes after it,
+        // and offline "anchor" comes after online "harbor". The phone has no host name
+        // and is named by the first part of its DNS name.
         let json = """
-        {"Self":{"HostName":"KIKA-HUBs-MBP","Online":true},
-         "Peer":{"a":{"HostName":"the-zen","Online":true},"b":{"HostName":"alien","Online":false},
-                 "c":{"HostName":"localhost","DNSName":"iphone-15-pro-max-1.tail1f9d14.ts.net.","Online":false}}}
+        {"Self":{"HostName":"Atlas-MBP","Online":true},
+         "Peer":{"a":{"HostName":"harbor","Online":true},"b":{"HostName":"vault","Online":false},
+                 "c":{"HostName":"localhost","DNSName":"iphone-1.example-tailnet.ts.net.","Online":false},
+                 "d":{"HostName":"anchor","Online":false},"e":{"HostName":"beacon","Online":true}}}
         """
         let machines = try XCTUnwrap(LiveProbe.parseTailscale(Data(json.utf8)))
-        XCTAssertEqual(machines.map(\.name), ["KIKA-HUBs-MBP", "the-zen", "alien", "iphone-15-pro-max-1"])
+        XCTAssertEqual(machines.map(\.name), ["Atlas-MBP", "beacon", "harbor", "anchor", "iphone-1", "vault"])
         XCTAssertTrue(machines[0].isSelf)
     }
 
@@ -43,11 +48,11 @@ final class CategoryStatusTests: XCTestCase {
 
     func testZerosInWordsAndPeachOnlyWhereItNeedsCare() {
         var facts = LiveFacts()
-        facts.machines = [.init(name: "mbp", online: true, isSelf: true), .init(name: "alien", online: false, isSelf: false)]
+        facts.machines = [.init(name: "mbp", online: true, isSelf: true), .init(name: "vault", online: false, isSelf: false)]
         let s = CategoryStatus.compute(title: "Machines", input([], facts: facts))
         XCTAssertEqual(s.parts.map(\.text), ["1 online", "1 offline"])
         XCTAssertEqual(s.parts.map(\.attention), [false, true])
-        XCTAssertEqual(s.rows.map(\.name), ["alien"])
+        XCTAssertEqual(s.rows.map(\.name), ["vault"])
         facts.mcp = .init(fine: 40, total: 40, attention: [])
         XCTAssertEqual(CategoryStatus.compute(title: "MCP", input([], facts: facts)).parts.map(\.text),
                        ["40 of 40 servers healthy", "none need attention"])
@@ -56,7 +61,7 @@ final class CategoryStatusTests: XCTestCase {
 
     func testVisualsRingSegmentsAndDates() {
         var facts = LiveFacts()
-        facts.machines = [.init(name: "alien", online: false, isSelf: false), .init(name: "mbp", online: true, isSelf: true)]
+        facts.machines = [.init(name: "vault", online: false, isSelf: false), .init(name: "mbp", online: true, isSelf: true)]
         facts.mcp = .init(fine: 38, total: 40, attention: ["a", "b"])
         XCTAssertEqual(CategoryStatus.compute(title: "Machines", input([], facts: facts)).visual, .segments([true, false]))
         XCTAssertEqual(CategoryStatus.compute(title: "MCP", input([], facts: facts)).visual, .ring(fine: 38, attention: 2))

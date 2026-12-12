@@ -10,6 +10,9 @@ import SwiftUI
 @Observable
 final class AgentsModel {
     var statuses: [String: AgentHost.Status] = [:]
+    /// Agents whose file holds the manual's entry, also one that points at a moved or deleted
+    /// copy of the app (shown as Connect): Remove is offered for every one of them.
+    var withEntry: Set<String> = []
     var message = ""
     var working = false
     /// Node's full path, or nil when this Mac has no Node 18 or newer. `checked` once looked.
@@ -22,9 +25,11 @@ final class AgentsModel {
         let home = Self.home
         Task.detached {
             let found = Dictionary(uniqueKeysWithValues: AgentHost.all.map { ($0.id, $0.status(home: home)) })
+            let entries = Set(AgentHost.all.filter { $0.hasEntry(home: home) }.map(\.id))
             let node = OpsServer.findNode(home: home)
             await MainActor.run {
                 self.statuses = found
+                self.withEntry = entries
                 self.node = node
                 self.checked = true
             }
@@ -42,6 +47,10 @@ final class AgentsModel {
         }
         guard let node else {
             message = "Connect needs Node 18 or newer on this Mac (nodejs.org). Nothing was changed."
+            return
+        }
+        if let refusal = AgentHost.translocationRefusal(serverPath: AgentHost.argument) {
+            message = refusal
             return
         }
         working = true
@@ -76,7 +85,7 @@ final class AgentsModel {
             } else {
                 do {
                     try host.remove(home: Self.home)
-                    result = "Removed from \(host.name). The file as it was is beside it (.\(AgentHost.backupSuffix))."
+                    result = "Removed from \(host.name). The copy from before this app's first change is beside it (.\(AgentHost.backupSuffix))."
                 } catch {
                     result = "Could not remove: \(error.localizedDescription)"
                 }
@@ -91,9 +100,25 @@ final class AgentsModel {
 
     /// The setup as that agent's file writes it, for pasting by hand.
     func copyLine(_ host: AgentHost) {
+        if let refusal = AgentHost.translocationRefusal(serverPath: AgentHost.argument) {
+            message = refusal
+            return
+        }
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(host.setup(tool: tool), forType: .string)
         message = "Copied the line for \(host.name). It goes in \(host.format.isClaudeCode ? "the Terminal" : "~/" + host.file)."
+    }
+
+    /// Copies the whole job for Claude Code; false (and the reason in the message) when this
+    /// copy of the app runs from a hidden place whose path no agent may get.
+    func copyForClaude() -> Bool {
+        if let refusal = AgentHost.translocationRefusal(serverPath: AgentHost.argument) {
+            message = refusal
+            return false
+        }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(claudePrompt, forType: .string)
+        return true
     }
 
     /// What "Copy for Claude" copies: the whole job in plain steps, for Claude Code to do.
@@ -141,8 +166,14 @@ final class AgentsModel {
         let add = AgentHost.claudeAddArguments(tool: tool)
         var (ok, text) = claudeCommand(add)
         if !ok && text.lowercased().contains("already exists") {
-            _ = claudeCommand(AgentHost.claudeRemoveArguments)
+            // Replacing an old entry: remove, then add again. When the add fails after the
+            // remove, Claude Code has no entry at all: say so and give the line to run.
+            let removed = claudeCommand(AgentHost.claudeRemoveArguments).ok
             (ok, text) = claudeCommand(add)
+            if removed && !ok {
+                return "Claude Code lost its old entry and the new one could not be added (" + text.trimmingCharacters(in: .whitespacesAndNewlines)
+                    + "). Run this in the Terminal: claude mcp add --scope user \(AgentHost.entry) -- \(AgentHost.shellQuoted(tool)) \(AgentHost.shellQuoted(AgentHost.argument))"
+            }
         }
         return ok ? "Claude Code is connected. \(after)"
             : text.contains("command not found") || text.contains("No such file") ? "Claude Code is not on this Mac (no claude command found)."
@@ -176,6 +207,7 @@ struct AgentsPane: View {
                     AgentRow(
                         host: host,
                         status: model.statuses[host.id],
+                        hasEntry: model.withEntry.contains(host.id),
                         canConnect: model.node != nil && !model.working,
                         connect: { model.connect(host) },
                         remove: { model.remove(host) },
@@ -188,7 +220,7 @@ struct AgentsPane: View {
                     } else if model.checked && model.node == nil {
                         Text("Connect needs Node 18 or newer on this Mac (nodejs.org).")
                     } else {
-                        Text("Each file is copied beside itself before the first change. Only this app's entry is touched.")
+                        Text("Before this app first changes a file, it keeps a copy beside it (Claude Code changes its own file). Only this app's entry is added or removed.")
                     }
                 }
                 .font(OpsTheme.metaFont)
@@ -227,8 +259,7 @@ struct AgentsPane: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 PaneButton(title: copiedForClaude ? "Copied" : "Copy for Claude") {
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(model.claudePrompt, forType: .string)
+                    guard model.copyForClaude() else { return }
                     copiedForClaude = true
                     Task {
                         try? await Task.sleep(for: .seconds(2))
@@ -247,6 +278,7 @@ struct AgentsPane: View {
 private struct AgentRow: View {
     let host: AgentHost
     let status: AgentHost.Status?
+    let hasEntry: Bool
     let canConnect: Bool
     let connect: () -> Void
     let remove: () -> Void
@@ -277,7 +309,7 @@ private struct AgentRow: View {
             }
             Menu {
                 Button("Copy the line", action: copy)
-                if status == .connected {
+                if status == .connected || hasEntry {
                     Button("Remove", action: remove)
                 }
             } label: {

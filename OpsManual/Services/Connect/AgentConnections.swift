@@ -2,8 +2,10 @@ import Foundation
 
 /// Connecting `personal-ops-manual` to agents: each agent keeps its MCP servers in its own
 /// settings file (JSON, TOML or YAML). Connect adds a "personal-ops-manual" entry, Remove takes it
-/// out; every other byte of the file stays, and the file as it was is kept beside it first
-/// ("<file>.before-personal-ops-manual"). Claude Code goes through its own `claude mcp` command.
+/// out. A JSON file is written back whole in two-space layout (the other entries and their
+/// order stay); TOML and YAML keep every other line as it was. Before the first change ever,
+/// the file is copied beside itself ("<file>.before-personal-ops-manual"), and that copy is
+/// never overwritten. Claude Code goes through its own `claude mcp` command (no copy).
 /// The command an agent runs is `node <app>/Contents/Resources/ops-manual-mcp.mjs`: the read-only
 /// server that ships inside the app (`tool` is Node, `argument` the server).
 /// Ported from Kika's agent-connect template, as the Design Ops Manual app has it.
@@ -76,7 +78,9 @@ public struct AgentHost: Identifiable, Sendable {
     public func fileURL(home: URL) -> URL { home.appendingPathComponent(file) }
 
     public func status(home: URL) -> Status {
-        if hasEntry(home: home) { return .connected }
+        // Connected only when the entry runs the server inside this copy of the app: an entry
+        // left by a copy that was moved or deleted points nowhere, so Connect shows again.
+        if hasEntry(home: home), entryPointsHere(home: home) { return .connected }
         let fm = FileManager.default
         let here = fm.fileExists(atPath: fileURL(home: home).path)
             || detect.contains { fm.fileExists(atPath: $0.hasPrefix("/") ? $0 : home.appendingPathComponent($0).path) }
@@ -84,7 +88,7 @@ public struct AgentHost: Identifiable, Sendable {
     }
 
     public func hasEntry(home: URL) -> Bool {
-        guard let text = try? String(contentsOf: fileURL(home: home), encoding: .utf8) else { return false }
+        guard let text = try? SafeFile.readText(fileURL(home: home)) else { return false }
         switch format {
         case .claudeCode, .json:
             let top: String
@@ -92,13 +96,75 @@ public struct AgentHost: Identifiable, Sendable {
             guard let root = try? OrderedJSON.parse(Data(text.utf8)) else { return false }
             return root[top]?[Self.entry] != nil
         case .toml:
-            return text.split(separator: "\n").contains { line in
-                Self.tomlTable(String(line)) == ["mcp_servers", Self.entry]
+            // components, not split: Swift reads "\r\n" as one character, so a file with
+            // Windows line ends would be one long line.
+            return text.components(separatedBy: "\n").contains { line in
+                Self.tomlTable(line) == ["mcp_servers", Self.entry]
             }
         case .yaml(let section, _):
             let lines = text.components(separatedBy: "\n")
             return Self.yamlRange(of: Self.entry, in: section, lines: lines) != nil
         }
+    }
+
+    /// The entry names the server inside this app (`argument`), so it still runs.
+    public func entryPointsHere(home: URL) -> Bool {
+        guard let text = try? SafeFile.readText(fileURL(home: home)) else { return false }
+        switch format {
+        case .claudeCode, .json:
+            let top: String
+            if case .json(let t, _) = format { top = t } else { top = "mcpServers" }
+            guard let root = try? OrderedJSON.parse(Data(text.utf8)), let e = root[top]?[Self.entry] else { return false }
+            return Self.strings(in: e).contains(Self.argument)
+        case .toml:
+            let lines = text.components(separatedBy: "\n")
+            guard let start = lines.firstIndex(where: { Self.tomlTable($0) == ["mcp_servers", Self.entry] }) else { return false }
+            let block = lines[(start + 1)...].prefix { Self.tomlTable($0) == nil }
+            return block.contains { Self.withoutComment($0).contains(Self.tomlString(Self.argument).dropFirst().dropLast()) }
+        case .yaml(let section, _):
+            let lines = text.components(separatedBy: "\n")
+            guard let r = Self.yamlRange(of: Self.entry, in: section, lines: lines) else { return false }
+            return lines[r].contains { Self.withoutComment($0).contains(Self.argument.replacingOccurrences(of: "'", with: "''")) }
+        }
+    }
+
+    /// The line without its `#` comment; a `#` inside a quoted string stays. TOML and YAML
+    /// both start a comment this way.
+    static func withoutComment(_ line: String) -> String {
+        var quote: Character?
+        var escaped = false
+        for (i, c) in zip(line.indices, line) {
+            if let q = quote {
+                if escaped { escaped = false } else if c == "\\" && q == "\"" { escaped = true } else if c == q { quote = nil }
+            } else if c == "\"" || c == "'" {
+                quote = c
+            } else if c == "#" {
+                return String(line[..<i])
+            }
+        }
+        return line
+    }
+
+    /// Every string value inside a JSON value.
+    static func strings(in json: OrderedJSON) -> [String] {
+        switch json {
+        case .object(let pairs): return pairs.flatMap { strings(in: $0.value) }
+        case .array(let items): return items.flatMap { strings(in: $0) }
+        case .literal(let raw):
+            guard raw.hasPrefix("\""), let s = try? JSONDecoder().decode(String.self, from: Data(raw.utf8)) else { return [] }
+            return [s]
+        }
+    }
+
+    /// A copy of the app that macOS runs from a hidden, random place (opened from Downloads
+    /// without moving it first). Its path is gone after the next start, so no agent may get it.
+    public static var appIsTranslocated: Bool { translocationRefusal(serverPath: argument) != nil }
+
+    /// Why nothing that names the server may be handed out from this copy (Connect, Copy the
+    /// line, Copy for Claude), or nil when it may.
+    public static func translocationRefusal(serverPath: String) -> String? {
+        guard serverPath.contains("/AppTranslocation/") else { return nil }
+        return "Move Personal Ops Manual to Applications and open it from there first: this copy runs from a hidden place that is gone after the next start. Nothing was changed or copied."
     }
 
     // MARK: What goes in
@@ -114,7 +180,7 @@ public struct AgentHost: Identifiable, Sendable {
     public func setup(tool: String) -> String {
         switch format {
         case .claudeCode:
-            return "claude mcp add --scope user \(Self.entry) -- \(tool) \(Self.argument)"
+            return "claude mcp add --scope user \(Self.entry) -- \(Self.shellQuoted(tool)) \(Self.shellQuoted(Self.argument))"
         case .json(let top, let style):
             let e = Self.jsonEntry(tool: tool, style: style)
             return String(decoding: OrderedJSON.object([(top, .object([(Self.entry, e)]))]).serialized(), as: UTF8.self)
@@ -135,12 +201,17 @@ public struct AgentHost: Identifiable, Sendable {
     }
 
     static func tomlBlock(tool: String, enabled: Bool) -> String {
-        var lines = ["[mcp_servers.\(entry)]", "command = \(tomlString(tool))", "args = [\"\(argument)\"]"]
+        var lines = ["[mcp_servers.\(entry)]", "command = \(tomlString(tool))", "args = [\(tomlString(argument))]"]
         if enabled { lines.append("enabled = true") }
         return lines.joined(separator: "\n")
     }
 
-    private static func tomlString(_ s: String) -> String {
+    /// One word for the shell, whatever it holds (spaces, quotes): `'...'`.
+    static func shellQuoted(_ s: String) -> String {
+        "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'"
+    }
+
+    static func tomlString(_ s: String) -> String {
         "\"" + s.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") + "\""
     }
 
@@ -168,7 +239,13 @@ public struct AgentHost: Identifiable, Sendable {
             case .claudeCode: return text
             case .json(let top, let style):
                 var root = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? OrderedJSON.object([]) : try Self.parse(text)
-                let servers = root[top] ?? .object([])
+                // Only a plain object with a plain object of servers is changed; anything else
+                // would be replaced by a new one-key object.
+                guard case .object = root else { throw Self.notAnObject(fileURL(home: home)) }
+                // null is a valid empty list (2.5.0 took it); an array or a number is not.
+                var servers = root[top] ?? .object([])
+                if servers == .literal("null") { servers = .object([]) }
+                guard case .object = servers else { throw Self.notAnObject(fileURL(home: home)) }
                 root = Self.setting(root, key: top, to: Self.setting(servers, key: Self.entry, to: Self.jsonEntry(tool: tool, style: style)))
                 return String(decoding: root.serialized(), as: UTF8.self) + "\n"
             case .toml(let enabled):
@@ -194,7 +271,7 @@ public struct AgentHost: Identifiable, Sendable {
             case .claudeCode: return text
             case .json(let top, _):
                 var root = try Self.parse(text)
-                guard case .object(let pairs) = root[top] ?? .object([]) else { return text }
+                guard case .object = root, case .object(let pairs) = root[top] ?? .object([]) else { throw Self.notAnObject(fileURL(home: home)) }
                 root = Self.setting(root, key: top, to: .object(pairs.filter { $0.key != Self.entry }))
                 return String(decoding: root.serialized(), as: UTF8.self) + "\n"
             case .toml:
@@ -214,23 +291,29 @@ public struct AgentHost: Identifiable, Sendable {
         // A file that is there but cannot be read (not UTF-8, no access) is left alone: reading
         // it as empty would write back only our entry.
         let old: String
-        if fm.fileExists(atPath: url.path) {
-            do { old = try String(contentsOf: url, encoding: .utf8) } catch {
-                throw ConnectError.unreadable("Could not read \(url.lastPathComponent), so it was left alone. Use Copy the line and paste it in by hand.")
-            }
-        } else {
-            old = ""
+        do { old = try SafeFile.readText(url) ?? "" } catch {
+            throw ConnectError.unreadable("Could not read \(url.lastPathComponent), so it was left alone. Use Copy the line and paste it in by hand.")
         }
-        let new = try edit(old)
+        // Windows line ends: edit with plain ones, write back with the file's own.
+        let crlf = old.contains("\r\n")
+        var new = try edit(crlf ? old.replacingOccurrences(of: "\r\n", with: "\n") : old)
+        if crlf { new = new.replacingOccurrences(of: "\n", with: "\r\n") }
         guard new != old else { return }
         try fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         // The copy is the file as it was, made once and never overwritten. A later connect, even
         // over a hand-edited entry, still keeps that first copy.
         let backup = url.appendingPathExtension(Self.backupSuffix)
+        // A linked file (dotfiles): the copy is of the file it points at, and the change goes
+        // there too, so the link stays a link.
         if fm.fileExists(atPath: url.path), !fm.fileExists(atPath: backup.path) {
-            try fm.copyItem(at: url, to: backup)
+            try fm.copyItem(at: SafeFile.realURL(url), to: backup)
         }
-        try Data(new.utf8).write(to: url, options: .atomic)
+        // A file that started with a byte order mark keeps it.
+        try SafeFile.write((SafeFile.hasBOM(url) ? SafeFile.bom : Data()) + Data(new.utf8), to: url)
+    }
+
+    private static func notAnObject(_ url: URL) -> ConnectError {
+        .unreadable("\(url.lastPathComponent) is not laid out as this app expects (its servers are not a plain list of names), so it was left alone. Use Copy the line and paste it in by hand.")
     }
 
     private static func parse(_ text: String) throws -> OrderedJSON {
@@ -249,7 +332,8 @@ public struct AgentHost: Identifiable, Sendable {
     /// A TOML table header's name, part by part: `[mcp_servers.personal-ops-manual]`, also written by hand as
     /// `[ mcp_servers."personal-ops-manual" ]  # mine`. nil for any other line, and for `[[arrays]]`.
     static func tomlTable(_ line: String) -> [String]? {
-        let t = line.trimmingCharacters(in: .whitespaces)
+        // Newlines too: a file with Windows line ends leaves "\r" on every line.
+        let t = line.trimmingCharacters(in: .whitespacesAndNewlines)
         guard t.hasPrefix("["), !t.hasPrefix("[[") else { return nil }
         // The first "]" outside quotes closes the header; after it only a comment may follow.
         var quote: Character?
@@ -259,7 +343,7 @@ public struct AgentHost: Identifiable, Sendable {
             if let q = quote { if c == q { quote = nil } } else if c == "\"" || c == "'" { quote = c } else if c == "]" { close = i; break }
         }
         guard let close else { return nil }
-        let rest = t[t.index(after: close)...].trimmingCharacters(in: .whitespaces)
+        let rest = t[t.index(after: close)...].trimmingCharacters(in: .whitespacesAndNewlines)
         guard rest.isEmpty || rest.hasPrefix("#") else { return nil }
         let inner = t[t.index(after: t.startIndex)..<close]
         return inner.split(separator: ".", omittingEmptySubsequences: false).map { part in
@@ -282,11 +366,11 @@ public struct AgentHost: Identifiable, Sendable {
             end += 1
         }
         // Keep the blank line that separated the next table.
-        while end > start + 1, lines[end - 1].trimmingCharacters(in: .whitespaces).isEmpty { end -= 1 }
+        while end > start + 1, lines[end - 1].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { end -= 1 }
         var out = lines
         out.removeSubrange(start..<end)
-        if start > 0, start < out.count, out[start - 1].trimmingCharacters(in: .whitespaces).isEmpty,
-           out[start].trimmingCharacters(in: .whitespaces).isEmpty { out.remove(at: start) }
+        if start > 0, start < out.count, out[start - 1].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+           out[start].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { out.remove(at: start) }
         return out
     }
 
@@ -294,7 +378,8 @@ public struct AgentHost: Identifiable, Sendable {
 
     private static func indentOf(_ line: String) -> Int { line.prefix { $0 == " " }.count }
     private static func isContent(_ line: String) -> Bool {
-        let t = line.trimmingCharacters(in: .whitespaces)
+        // Newlines too: a file with Windows line ends leaves "\r" on every line.
+        let t = line.trimmingCharacters(in: .whitespacesAndNewlines)
         return !t.isEmpty && !t.hasPrefix("#")
     }
 
@@ -310,7 +395,7 @@ public struct AgentHost: Identifiable, Sendable {
     static func yamlRange(of key: String, in section: String, lines: [String]) -> Range<Int>? {
         guard let s = yamlSection(section, lines: lines) else { return nil }
         guard let start = (s.header + 1..<s.end).first(where: {
-            isContent(lines[$0]) && lines[$0].trimmingCharacters(in: .whitespaces) == key + ":"
+            isContent(lines[$0]) && isKeyLine(lines[$0], key: key)
         }) else { return nil }
         let level = indentOf(lines[start])
         var end = start + 1
@@ -318,13 +403,35 @@ public struct AgentHost: Identifiable, Sendable {
         return start..<end
     }
 
-    /// A section header Connect may turn into a block: bare `section:` or `section: {}`.
-    /// Anything else (`mcp_servers: {wake: {...}}`) is left alone.
+    /// `key:` alone, or followed by a value or a comment (`key: {cmd: ...}`, `key:  # mine`),
+    /// the key also in quotes.
+    static func isKeyLine(_ line: String, key: String) -> Bool {
+        let t = line.trimmingCharacters(in: .whitespacesAndNewlines)
+        for k in [key, "'\(key)'", "\"\(key)\""] where t.hasPrefix(k + ":") {
+            let rest = t.dropFirst(k.count + 1)
+            if rest.isEmpty || rest.first == " " || rest.first == "\t" { return true }
+        }
+        return false
+    }
+
+    /// A section header Connect may turn into a block: bare `section:` or `section: {}`, either
+    /// with a comment after it (`mcp_servers:  # mine`). Anything else
+    /// (`mcp_servers: {wake: {...}}`) is left alone.
     static func yamlHeaderIsEmpty(_ line: String, section: String) -> Bool {
-        let t = line.trimmingCharacters(in: .whitespaces)
-        guard t.hasPrefix(section + ":") else { return false }
-        let rest = t.dropFirst(section.count + 1).trimmingCharacters(in: .whitespaces)
+        guard let rest = yamlHeaderValue(line, section: section) else { return false }
         return rest.isEmpty || rest == "{}"
+    }
+
+    /// What follows `section:` on its header line, without a trailing comment; nil when the
+    /// line is not that header.
+    static func yamlHeaderValue(_ line: String, section: String) -> String? {
+        let t = line.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard t.hasPrefix(section + ":") else { return nil }
+        var rest = String(t.dropFirst(section.count + 1))
+        if rest.hasPrefix("#") { rest = "" }
+        // A YAML comment starts at a "#" after a space or tab.
+        if let r = rest.range(of: #"[ \t]#"#, options: .regularExpression) { rest = String(rest[..<r.lowerBound]) }
+        return rest.trimmingCharacters(in: .whitespaces)
     }
 
     /// The section has its content on its own header line.
@@ -339,8 +446,8 @@ public struct AgentHost: Identifiable, Sendable {
         if yamlSectionIsInline(text, section: section) { return text }
         if let r = yamlRange(of: entry, in: section, lines: lines) { lines.removeSubrange(r) }
         if let s = yamlSection(section, lines: lines) {
-            // "extensions: {}" becomes a block.
-            if lines[s.header].trimmingCharacters(in: .whitespaces) != section + ":" { lines[s.header] = section + ":" }
+            // "extensions: {}" becomes a block; a comment after the header stays.
+            if yamlHeaderValue(lines[s.header], section: section) == "{}" { lines[s.header] = section + ":" }
             let child = (s.header + 1..<s.end).first { isContent(lines[$0]) }.map { String(repeating: " ", count: indentOf(lines[$0])) } ?? "  "
             lines.insert(contentsOf: yamlBlock(tool: tool, style: style, indent: child.isEmpty ? "  " : child), at: s.header + 1)
         } else {

@@ -125,7 +125,7 @@ final class GitHubMatcherTests: XCTestCase {
     private let known = [
         "aka-kika/personal-ops-manual": remote("aka-kika/personal-ops-manual", visibility: .public, tag: "v2.3.0"),
         "aka-kika/feed-mac": remote("aka-kika/feed-mac"),
-        "aka-kika/akakika-socials": remote("aka-kika/akakika-socials"),
+        "aka-kika/harbor-notes": remote("aka-kika/harbor-notes"),
     ]
 
     func testHowAPageNamesItsRepo() {
@@ -136,7 +136,7 @@ final class GitHubMatcherTests: XCTestCase {
         let feed = page("Feed Mac", body: "- Source: [aka-kika/feed-mac](https://github.com/aka-kika/feed-mac)")
         XCTAssertEqual(GitHubMatcher.repoKey(for: feed, known: known, login: "aka-kika"), "aka-kika/feed-mac")
         // Then the title, spaces as dashes.
-        XCTAssertEqual(GitHubMatcher.repoKey(for: page("Akakika Socials"), known: known, login: "aka-kika"), "aka-kika/akakika-socials")
+        XCTAssertEqual(GitHubMatcher.repoKey(for: page("Harbor Notes"), known: known, login: "aka-kika"), "aka-kika/harbor-notes")
         XCTAssertNil(GitHubMatcher.repoKey(for: page("Homebrew taps"), known: known, login: "aka-kika"))
     }
 
@@ -175,7 +175,7 @@ final class GitHubMonitorTests: XCTestCase {
     }
 
     func testKeepsOnlyReposAPageNamesAndCountsUnsavedWorkWithAPath() async throws {
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: "ops-github-\(UUID().uuidString)"))
+        let defaults = try XCTUnwrap(UserDefaults.forTest("ops-github", in: self))
         let repos = [remote("aka-kika/personal-ops-manual", visibility: .public), remote("aka-kika/unrelated-private-thing")]
         let monitor = GitHubMonitor(defaults: defaults, probe: FakeGitHub(result: .success(("aka-kika", repos))))
         let withPath = page("Personal Ops Manual", properties: [DocProperty(key: "path", value: "~/x")], id: "a")
@@ -189,7 +189,7 @@ final class GitHubMonitorTests: XCTestCase {
     }
 
     func testSignedOutKeepsLocalStateAndSaysWhy() async throws {
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: "ops-github-\(UUID().uuidString)"))
+        let defaults = try XCTUnwrap(UserDefaults.forTest("ops-github", in: self))
         let monitor = GitHubMonitor(defaults: defaults, probe: FakeGitHub(result: .failure(.notSignedIn)))
         let doc = page("X", properties: [DocProperty(key: "path", value: "~/x")], id: "a")
         await monitor.refresh([doc])
@@ -203,8 +203,8 @@ final class PageLinksTests: XCTestCase {
     func testOneLinkByCategory() {
         let mcp = page("feed (MCP)", category: "MCP (third-party)", body: "Source: https://github.com/someone/feed-mcp and more")
         XCTAssertEqual(PageLinks.link(for: mcp), .repo(URL(string: "https://github.com/someone/feed-mcp")!))
-        let gh = page("Sift", properties: [DocProperty(key: "repo", value: "aka-kika/sift")])
-        XCTAssertEqual(PageLinks.link(for: gh), .repo(URL(string: "https://github.com/aka-kika/sift")!))
+        let gh = page("Example App", properties: [DocProperty(key: "repo", value: "example-user/example-app")])
+        XCTAssertEqual(PageLinks.link(for: gh), .repo(URL(string: "https://github.com/example-user/example-app")!))
         let account = page("Vercel", category: "Accounts", properties: [DocProperty(key: "url", value: "https://vercel.com/dashboard")])
         XCTAssertEqual(PageLinks.link(for: account), .site(URL(string: "https://vercel.com/dashboard")!))
         let domain = page("akakika.com", category: "Domains", body: "Live at [akakika.com](https://akakika.com).")
@@ -240,11 +240,13 @@ final class InboxSectionsTests: XCTestCase {
         var release = path; release.claim = "Latest release"; release.pageSays = "v1"; release.now = "v2"
         let sections = InboxSync.sections(checks: [], repo: [path, release], githubRead: false)
         XCTAssertNil(sections.github)
-        XCTAssertEqual(sections.mac.count, 1)
+        XCTAssertEqual(sections.mac?.count, 1)
         XCTAssertEqual(InboxSync.sections(checks: [], repo: [path, release], githubRead: true).github?.count, 1)
     }
 }
 
+// RepoCard is a view, so this one runs only in the full suite (OpsManualTests).
+#if !LOGIC_TESTS
 final class RepoCardBuildRowTests: XCTestCase {
     func testNoBuildRowWithoutGitHubActions() {
         var repo = remote("aka-kika/iconzzz")
@@ -256,3 +258,4 @@ final class RepoCardBuildRowTests: XCTestCase {
         XCTAssertEqual(RepoCard.buildRow(repo)?.value, "failed")
     }
 }
+#endif

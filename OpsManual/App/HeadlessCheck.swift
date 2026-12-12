@@ -23,7 +23,8 @@ enum HeadlessCheck {
         let mac = DriftEvaluator.evaluate(pages: DriftMonitor.pages(from: docs), probe: DriftProbe(), now: now)
         let snapshot = GitHubMonitor.collect(documents: docs, previous: GitHubSnapshot(), probe: GitHubProbe(), at: now)
         let repo = GitHubMonitor.driftResults(for: docs, in: snapshot)
-        let sections = InboxSync.sections(checks: mac, repo: repo, githubRead: snapshot.remoteError == nil)
+        let sections = InboxSync.sections(checks: mac, repo: repo, githubRead: snapshot.remoteError == nil,
+                                          folderRead: store.loadError == nil)
         do {
             try InboxSync.write(github: sections.github, mac: sections.mac, inboxURL: store.inboxFileURL, at: now)
         } catch {

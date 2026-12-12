@@ -27,7 +27,13 @@ OUT="build/release"
 APP="build/Build/Products/Release/Personal Ops Manual.app"
 ZIP="$OUT/Personal-Ops-Manual-$VERSION.zip"
 
+Tests/PublicGate/run.sh     # nothing private in the tracked files
+Tests/PublicGate/test.sh    # the gate itself still catches a name
+./scripts/test-logic.sh     # the unit tests that need no window
 ./scripts/bundle-mcp.sh
+./scripts/check-mcp-version.sh   # the bundle must say this version
+./scripts/sync-skill.sh    # Settings > Skills hands out the repo's own text
+./scripts/check-icons.py   # icons Apple's SVG reader would draw wrong
 xcodegen generate
 xcodebuild -project OpsManual.xcodeproj -scheme OpsManual -configuration Release \
   -derivedDataPath build build -quiet \

@@ -124,6 +124,10 @@ struct DriftProbe: DriftProbing {
 }
 
 /// Runs one program with a timeout and collects its output. No shell.
+///
+/// The program starts in its own process group. When it runs past the limit, the whole group
+/// gets SIGTERM, and SIGKILL a second later: a program that ignores SIGTERM, or a child of it
+/// that holds the output open, does not outlive the call.
 enum ProcessRunner {
     struct Output: Sendable { var status: Int32; var stdout: String; var stderr: String }
 
@@ -131,41 +135,76 @@ enum ProcessRunner {
         let lock = NSLock()
         var out = Data()
         var err = Data()
+        var status: Int32 = 0
     }
 
     static func run(_ executable: String, _ arguments: [String], timeout: TimeInterval) -> Output? {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: executable)
-        process.arguments = arguments
-        process.standardInput = FileHandle.nullDevice
-        let outPipe = Pipe(), errPipe = Pipe()
-        process.standardOutput = outPipe
-        process.standardError = errPipe
+        var outFDs: [Int32] = [-1, -1], errFDs: [Int32] = [-1, -1]
+        guard pipe(&outFDs) == 0 else { return nil }
+        guard pipe(&errFDs) == 0 else { close(outFDs[0]); close(outFDs[1]); return nil }
+
+        var actions: posix_spawn_file_actions_t?
+        posix_spawn_file_actions_init(&actions)
+        defer { posix_spawn_file_actions_destroy(&actions) }
+        posix_spawn_file_actions_addopen(&actions, 0, "/dev/null", O_RDONLY, 0)
+        posix_spawn_file_actions_adddup2(&actions, outFDs[1], 1)
+        posix_spawn_file_actions_adddup2(&actions, errFDs[1], 2)
+
+        var attr: posix_spawnattr_t?
+        posix_spawnattr_init(&attr)
+        defer { posix_spawnattr_destroy(&attr) }
+        // Own group (so the group can be stopped), only 0-2 inherited, and every signal back
+        // to its default: the app may ignore SIGTERM itself (picture runs do).
+        posix_spawnattr_setflags(&attr, Int16(POSIX_SPAWN_SETPGROUP | POSIX_SPAWN_CLOEXEC_DEFAULT
+                                              | POSIX_SPAWN_SETSIGDEF | POSIX_SPAWN_SETSIGMASK))
+        posix_spawnattr_setpgroup(&attr, 0)
+        var all = sigset_t(), none = sigset_t()
+        sigfillset(&all); sigemptyset(&none)
+        posix_spawnattr_setsigdefault(&attr, &all)
+        posix_spawnattr_setsigmask(&attr, &none)
+
+        let argv: [UnsafeMutablePointer<CChar>?] = ([executable] + arguments).map { strdup($0) } + [nil]
+        defer { argv.forEach { free($0) } }
+        var pid: pid_t = 0
+        let spawned = posix_spawn(&pid, executable, &actions, &attr, argv, environ)
+        close(outFDs[1]); close(errFDs[1])
+        guard spawned == 0 else { close(outFDs[0]); close(errFDs[0]); return nil }
+
         let box = Box()
-        let done = DispatchSemaphore(value: 0)
         let reads = DispatchGroup()
-        process.terminationHandler = { _ in done.signal() }
-        do { try process.run() } catch { return nil }
-        reads.enter()
-        DispatchQueue.global(qos: .utility).async {
-            let data = outPipe.fileHandleForReading.readDataToEndOfFile()
-            box.lock.lock(); box.out = data; box.lock.unlock()
-            reads.leave()
+        for (fd, isOut) in [(outFDs[0], true), (errFDs[0], false)] {
+            reads.enter()
+            DispatchQueue.global(qos: .utility).async {
+                let data = FileHandle(fileDescriptor: fd, closeOnDealloc: true).readDataToEndOfFile()
+                box.lock.lock()
+                if isOut { box.out = data } else { box.err = data }
+                box.lock.unlock()
+                reads.leave()
+            }
         }
-        reads.enter()
+        let exited = DispatchSemaphore(value: 0)
         DispatchQueue.global(qos: .utility).async {
-            let data = errPipe.fileHandleForReading.readDataToEndOfFile()
-            box.lock.lock(); box.err = data; box.lock.unlock()
-            reads.leave()
+            var status: Int32 = 0
+            while waitpid(pid, &status, 0) == -1 && errno == EINTR {}
+            box.lock.lock(); box.status = status; box.lock.unlock()
+            exited.signal()
         }
-        guard done.wait(timeout: .now() + timeout) == .success else {
-            process.terminate()
+
+        guard exited.wait(timeout: .now() + timeout) == .success else {
+            kill(-pid, SIGTERM)
+            _ = exited.wait(timeout: .now() + 1)
+            // Whatever is left of the group, the program itself or its children, goes now.
+            kill(-pid, SIGKILL)
+            _ = exited.wait(timeout: .now() + 2)
+            _ = reads.wait(timeout: .now() + 1)
             return nil
         }
         // A child that outlives the program can hold the pipe open; don't wait on it for long.
         _ = reads.wait(timeout: .now() + 1)
         box.lock.lock(); defer { box.lock.unlock() }
-        return Output(status: process.terminationStatus,
+        // Exit code, or the signal that ended it (as Process's terminationStatus gives it).
+        let signal = box.status & 0x7f
+        return Output(status: signal == 0 ? (box.status >> 8) & 0xff : signal,
                       stdout: String(decoding: box.out, as: UTF8.self),
                       stderr: String(decoding: box.err, as: UTF8.self))
     }

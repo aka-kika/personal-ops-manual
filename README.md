@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/icon.png" width="128" alt="Personal Ops Manual icon"></p>
+<p align="center"><img src="docs/icon.png" width="128" alt="Personal Ops Manual icon: a white outline of a tree, one box on top with three round branches below, on a dark rounded square"></p>
 
 # Personal Ops Manual
 
@@ -9,7 +9,7 @@
 <img alt="Notarized" src="https://img.shields.io/badge/Developer%20ID-notarized-2DA44E">
 <img alt="MCP server" src="https://img.shields.io/badge/MCP-7%20tools-6E56CF">
 <img alt="Markdown files" src="https://img.shields.io/badge/data-Markdown%20%2B%20YAML-555555">
-<img alt="Version" src="https://img.shields.io/badge/release-2.5.0-blue">
+<img alt="Version" src="https://img.shields.io/badge/release-2.5.1-blue">
 <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-green">
 </p>
 
@@ -30,8 +30,8 @@ and reports.
 
 - macOS 26 or newer. Swift 6, SwiftUI, XcodeGen, swift-markdown.
 - Three columns: categories, pages, reader. Wiki links between pages,
-  "Linked from", agent and company logos, a New and Edit sheet, search,
-  settings. Light and dark themes (Linen & Ink); scroll bars stay hidden
+  "Linked from", agent and company logos, search, settings. The app reads
+  pages; it never edits one. Light and dark themes (Linen & Ink); scroll bars stay hidden
   unless you want them.
 - `mcp/server.mjs`: seven tools for any MCP client, read-only on pages
   (`list_categories`, `list_documents`, `search_documents`, `get_document`,
@@ -94,9 +94,11 @@ scripts/ops-lock.sh unlock          # for the operator; locks again after 30 min
 scripts/ops-lock.sh lock            # lock now
 ```
 
-The app itself only reads (since 2.4.0): no editing, no new page, no trash.
-Its one write is the inbox's "Out of date" sections, described below. `list_reports` also returns lines
-someone typed into the inbox by hand under `malformed`, so none go unseen.
+The app itself never changes a page: no editing, no new page, no trash. It
+writes only the inbox's "Out of date" sections (described below) and, when you
+press a button in Settings, an agent's settings file (Connect, Remove) or a
+skill file (Save). `list_reports` also returns lines someone typed into the
+inbox by hand under `malformed`, so none go unseen.
 
 ## Drift: does the page still match the Mac?
 
@@ -104,14 +106,14 @@ A page can list the facts this Mac can confirm under `checks:` in its
 frontmatter, one per line, and name its repo and folder:
 
 ```yaml
-repo: aka-kika/personal-ops-manual
-path: ~/_KIKA_MAIN/_INFRA/apps/ops-manual
+repo: example-user/example-app
+path: ~/Projects/example-app
 checks:
-  - app "Personal Ops Manual" 2.4.0 notarized
-  - mcp personal-ops-manual
+  - app "Example App" 1.4.0 notarized
+  - mcp example-app
   - port 4319 node
-  - launchd com.akakika.socials running
-  - cli gh 2.103.3
+  - launchd com.example.nightly running
+  - cli gh 2.60.0
 ```
 
 The Drift row checks them (installed app version and notarization, MCP servers
@@ -136,7 +138,7 @@ scripts/opsmanual check     # or: "/Applications/Personal Ops Manual.app/Content
 ```
 
 The app checks when Drift opens, by itself once a day (Settings > General >
-Drift), and again with the button in the window's top-right corner or Cmd-R. The score card follows the Health page of
+Check pages), and again with the button in the window's top-right corner or Cmd-R. The score card follows the Health page of
 [Cortex](https://github.com/envibagus/cortex) (MIT); ideas only, no code
 copied.
 
@@ -173,14 +175,18 @@ the field: type, pick with the arrow keys, Return opens the page, Esc closes.
 Settings > Agents lists the agents the app knows (Claude Code, Claude
 Desktop, Cursor, Grok, OpenCode, Goose, Hermes, Muse). Connect adds the
 manual's MCP server to that agent's own settings file; the "..." menu has
-Remove and Copy the line. Each file is copied beside itself before the first
-change, and only the manual's own entry is ever touched. Copy for Claude, at
-the top, hands the whole setup to Claude Code instead. General holds the
-theme, the scroll bar switch, the pages folder and how often Drift checks.
+Remove and Copy the line. Only the manual's own entry is added or removed.
+Before the app first changes a file, it keeps a copy beside it; a JSON file is
+written back in two-space layout. Claude Code changes its own file (the app
+runs `claude mcp add`). Copy for Claude, at the top, hands the whole setup to
+Claude Code instead. General holds Open at login, the theme, the scroll bar
+switch, the pages folder, Frontmatter as raw YAML and how often Drift checks.
+Skills hands out three files: First setup, the reader skill and the operator
+skill.
 
 <p align="center">
-<img src="docs/screenshots/07-settings-agents.png" width="420" alt="Settings, Agents tab: a Copy for Claude card, then one row per agent with its logo and Connected or a Connect button">
-<img src="docs/screenshots/08-settings-general.png" width="420" alt="Settings, General tab: Open at login, Appearance (Dark, Light, System), Show scroll bars, the pages folder, Frontmatter as raw YAML, and how often pages are checked">
+<img src="docs/screenshots/07-settings-agents.png" width="49%" alt="Settings, Agents tab: a Copy for Claude card, then one row per agent with its logo and Connected or a Connect button">
+<img src="docs/screenshots/08-settings-general.png" width="49%" alt="Settings, General tab: Open at login, Appearance (Dark, Light, System), Show scroll bars, the pages folder, Frontmatter as raw YAML, and how often pages are checked">
 </p>
 
 ## Install
@@ -194,7 +200,7 @@ Or build it: `./build.sh --install` (ad hoc signed, for the machine you
 build on).
 
 Everything else is in the app's Settings: Agents connects the MCP server,
-Skills hands out the reader and operator skills. `docs/FIRST-SETUP.md` walks
+Skills hands out First setup and the reader and operator skills. `docs/FIRST-SETUP.md` walks
 through a new machine.
 
 ## Docs
@@ -221,3 +227,5 @@ and the house style.
 ## License
 
 MIT. See `LICENSE`.
+
+Made by **Kika** ([aka-kika](https://github.com/aka-kika), [akakika.com](https://akakika.com)).

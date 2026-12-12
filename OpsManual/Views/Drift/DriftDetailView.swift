@@ -215,7 +215,7 @@ struct DriftOverviewView: View {
                 Text("A page lists facts this Mac can confirm under checks: in its frontmatter, one per line, for example port 4319 node. The operator adds them when it verifies a page. Drift then compares each line with this Mac and lists the pages that no longer match.")
                     .font(OpsTheme.excerptFont).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                Text("app \"Personal Ops Manual\" 2.3.0 notarized\nmcp personal-ops-manual\nport 4319 node\nlaunchd com.akakika.socials\ncli gh 2.103.3")
+                Text("app \"Example App\" 1.4.0 notarized\nmcp example-app\nport 4319 node\nlaunchd com.example.nightly\ncli gh 2.60.0")
                     .font(.system(size: 11.5, design: .monospaced))
                     .textSelection(.enabled)
                     .padding(10)

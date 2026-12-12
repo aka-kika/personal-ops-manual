@@ -21,9 +21,9 @@ The MCP server lives in `mcp/`: `npm install` there once, then
   version from Settings, About.
 - Pull requests: one change per request, tests passing, a sentence on why.
   Match what is already there: plain English, no emojis, sentence case.
-- The file format is a contract. Pages must stay byte-identical across
-  writers, so changes to `FrontmatterCodec` or the server's parser need a
-  round-trip test and a clear reason.
+- The file format is a contract: the operator writes pages by hand in one
+  fixed shape, and the app (`FrontmatterCodec`) and the server's parser must
+  read it the same way. A change to either needs a test and a clear reason.
 - One operator writes pages; readers report. Changes that give readers
   write access to pages will not be merged. `docs/PHILOSOPHY.md` says why.
 

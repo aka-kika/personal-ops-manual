@@ -51,3 +51,25 @@ struct ColumnTitle: View {
         }
     }
 }
+
+/// One quiet line under a column's header for something the user should know but that
+/// needs nothing right now (a page that could not be read, an inbox that could not be
+/// written). The full reason is in the help text.
+struct ColumnNotice: View {
+    let text: String
+    var detail: String = ""
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 5) {
+            Image(systemName: "exclamationmark.circle").font(.system(size: 10.5))
+            Text(text).lineLimit(2)
+        }
+        .font(OpsTheme.metaFont)
+        .foregroundStyle(OpsTheme.muted)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 14)
+        .padding(.bottom, 6)
+        .help(detail.isEmpty ? text : detail)
+        .accessibilityElement(children: .combine)
+    }
+}

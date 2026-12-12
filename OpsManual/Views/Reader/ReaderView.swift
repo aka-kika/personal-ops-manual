@@ -30,6 +30,7 @@ struct ReaderView: View {
             } title: {
                 ColumnTitle(title: doc.title, subtitle: subtitle, icon: doc.icon)
             }
+            ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     if let github, doc.category == GitHubMatcher.category, RepoCard.applies(doc, github: github) {
@@ -56,6 +57,7 @@ struct ReaderView: View {
                         }
                     }
                     FrontmatterDisclosure(doc: doc, showRaw: showYAML)
+                    Color.clear.frame(height: 1).id(ShotMode.pageEndAnchor)
                 }
                 .frame(maxWidth: OpsTheme.readerMaxWidth, alignment: .leading)
                 .padding(.horizontal, OpsChrome.columnHeaderHorizontalPadding)
@@ -67,6 +69,18 @@ struct ReaderView: View {
             .quietScrollBars()
             .hidesTopScrollEdgeEffect()
             .id(doc.id)   // reset scroll position per document
+            .task(id: doc.id) {
+                // Picture switch: -shotScrollTo <heading> or -shotFrontmatter YES (ShotMode).
+                let shot = ShotMode.current
+                guard shot.isActive, shot.scrollTo != nil || shot.frontmatter else { return }
+                try? await Task.sleep(for: .milliseconds(400))
+                if let heading = shot.scrollTo {
+                    proxy.scrollTo(ShotMode.headingAnchor(heading), anchor: .top)
+                } else {
+                    proxy.scrollTo(ShotMode.pageEndAnchor, anchor: .bottom)
+                }
+            }
+            }
         }
         .background(OpsTheme.canvas)
         .contextMenu { PageContextMenu(doc: doc, store: store) }

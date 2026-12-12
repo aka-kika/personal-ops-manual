@@ -16188,12 +16188,13 @@ function unquote(val) {
     return val.slice(1, -1).replace(/\\"/g, '"');
   return val;
 }
+var LIST_KEYS = /* @__PURE__ */ new Set(["checks"]);
 function parseFrontmatter(raw) {
   let text = raw.replace(/\r\n/g, `
 `), match = text.match(/^---\n([\s\S]*?)\n---(?:\n([\s\S]*))?$/);
   if (!match)
-    return { meta: {}, fields: [], tags: [], body: text };
-  let fields = [], tags = [], collectingTags = !1;
+    return { meta: {}, fields: [], lists: [], tags: [], body: text };
+  let fields = [], lists = [], tags = [], collectingTags = !1, openListKey = null;
   for (let line of match[1].split(`
 `)) {
     let listMatch = line.match(/^[ \t]+- (.*)$/);
@@ -16201,7 +16202,19 @@ function parseFrontmatter(raw) {
       tags.push(unquote(listMatch[1].trim()));
       continue;
     }
-    collectingTags = !1;
+    if (listMatch && openListKey) {
+      let item = unquote(listMatch[1].trim()), list = lists.find((l) => l.key === openListKey);
+      if (list)
+        list.items.push(item);
+      else {
+        let i = fields.findIndex((f) => f.key === openListKey && f.value === "");
+        if (i !== -1)
+          fields.splice(i, 1);
+        lists.push({ key: openListKey, items: [item] });
+      }
+      continue;
+    }
+    collectingTags = !1, openListKey = null;
     let idx = line.indexOf(":");
     if (idx === -1)
       continue;
@@ -16214,16 +16227,26 @@ function parseFrontmatter(raw) {
       tags = val.replace(/^\[/, "").replace(/\]$/, "").split(",").map((t) => unquote(t.trim())).filter(Boolean);
       continue;
     }
+    if (val === "" && !KNOWN_KEYS.has(key))
+      openListKey = key;
+    if (LIST_KEYS.has(key)) {
+      if (val !== "" && val !== "[]")
+        lists.push({ key, items: [unquote(val)] });
+      continue;
+    }
     fields.push({ key, value: unquote(val) });
   }
   let meta = {};
   for (let { key, value } of fields)
     if (!(key in meta))
       meta[key] = value;
-  return { meta, fields, tags, body: (match[2] ?? "").trimStart() };
+  return { meta, fields, lists, tags, body: (match[2] ?? "").trimStart() };
 }
-function extractProperties(fields) {
-  return fields.filter(({ key }) => !KNOWN_KEYS.has(key)).map(({ key, value }) => ({ key, value }));
+function extractProperties(fields, lists) {
+  return [
+    ...fields.filter(({ key }) => !KNOWN_KEYS.has(key)).map(({ key, value }) => ({ key, value })),
+    ...lists.map(({ key, items }) => ({ key, value: items }))
+  ];
 }
 function withoutFences(body) {
   let out = [], fence = null;
@@ -16260,8 +16283,8 @@ function readAllFiles() {
   let mdFiles = entries.filter((f) => f.endsWith(".md")), docs = [];
   for (let file of mdFiles)
     try {
-      let filePath = path.join(dir, file), raw = fs.readFileSync(filePath, "utf-8"), { meta, fields, tags, body } = parseFrontmatter(raw);
-      if (!meta.id)
+      let filePath = path.join(dir, file), raw = fs.readFileSync(filePath, "utf-8"), { meta, fields, lists, tags, body } = parseFrontmatter(raw);
+      if (!meta.id || !isValidId(meta.id))
         continue;
       let fileDate = () => fs.statSync(filePath).mtime.toISOString();
       docs.push({
@@ -16272,7 +16295,8 @@ function readAllFiles() {
         createdAt: meta.createdAt || fileDate(),
         updatedAt: meta.updatedAt || fileDate(),
         summary: meta.summary || "",
-        properties: extractProperties(fields),
+        status: (meta.status || "").trim(),
+        properties: extractProperties(fields, lists),
         body
       });
     } catch {}
@@ -16281,6 +16305,20 @@ function readAllFiles() {
 function findDocById(id) {
   return readAllFiles().find((d) => d.id === id) ?? null;
 }
+function isValidId(id) {
+  return typeof id === "string" && id.length > 0 && id !== "." && !/[\/\\\0]/.test(id) && !id.includes("..");
+}
+function isParked(doc) {
+  return ["parked", "archived"].includes((doc.status || "").toLowerCase());
+}
+var MCP_CATEGORIES = /* @__PURE__ */ new Set(["MCP (mine)", "MCP (third-party)"]);
+function isOverview(doc) {
+  let t = doc.title.trim().toLowerCase();
+  return t === doc.category.toLowerCase() + " overview" || MCP_CATEGORIES.has(doc.category) && t === "mcp overview";
+}
+function countedPages() {
+  return readAllFiles().filter((d) => !isParked(d) && !isOverview(d));
+}
 function summarize(doc) {
   return {
     id: doc.id,
@@ -16288,6 +16326,7 @@ function summarize(doc) {
     category: doc.category,
     tags: doc.tags,
     summary: doc.summary,
+    status: doc.status || "active",
     createdAt: doc.createdAt,
     updatedAt: doc.updatedAt
   };
@@ -16296,7 +16335,7 @@ function serverInstructions() {
   let covers = "";
   try {
     let counts = /* @__PURE__ */ new Map;
-    for (let d of readAllFiles()) {
+    for (let d of countedPages()) {
       let c = (d.category || "").trim();
       if (c)
         counts.set(c, (counts.get(c) || 0) + 1);
@@ -16312,7 +16351,10 @@ function serverInstructions() {
   ].join(`
 `);
 }
-var server = new McpServer({ name: "personal-ops-manual", version: "2.2.0" }, { instructions: serverInstructions() }), VERIFIED_RE = /^>\s*\*\*Verified\*\*\s*(\d{4}-\d{2}-\d{2})/m, UNCHECKED_RE = /^\s*[-*+]\s+\[ \]\s+(.+)$/gm;
+function serverVersion() {
+  return "2.5.1";
+}
+var server = new McpServer({ name: "personal-ops-manual", version: serverVersion() }, { instructions: serverInstructions() }), VERIFIED_RE = /^>\s*\*\*Verified\*\*\s*(\d{4}-\d{2}-\d{2})/m, UNCHECKED_RE = /^\s*[-*+]\s+\[ \]\s+(.+)$/gm;
 function verifiedDate(doc) {
   let m = VERIFIED_RE.exec(withoutFences(doc.body));
   return m ? m[1] : null;
@@ -16347,6 +16389,8 @@ server.registerTool("get_document", {
   description: "Get a single document by its id, including the full Markdown body, summary, tags, and custom properties.",
   inputSchema: { id: stringType().describe("Document id") }
 }, async ({ id }) => {
+  if (!isValidId(id))
+    return text({ error: "Not a document id" });
   let doc = findDocById(id);
   if (!doc)
     return text({ error: "Document not found" });
@@ -16392,11 +16436,11 @@ server.registerTool("search_documents", {
 });
 server.registerTool("list_categories", {
   title: "List categories",
-  description: "List all document categories with the number of documents in each.",
+  description: "List all document categories with the number of documents in each, counted as the app counts them: parked and archived pages and a category's overview page are left out.",
   inputSchema: {}
 }, async () => {
   let counts = {};
-  for (let doc of readAllFiles()) {
+  for (let doc of countedPages()) {
     let cat = doc.category || "Uncategorized";
     counts[cat] = (counts[cat] || 0) + 1;
   }
@@ -16405,14 +16449,14 @@ server.registerTool("list_categories", {
 });
 server.registerTool("get_stale", {
   title: "Get stale pages",
-  description: "Pages that need a look. mode `oldest` (default) sorts by the Verified date on the page (falling back to updatedAt), oldest first. mode `unchecked` returns pages with open `- [ ]` checkboxes and lists them. Read-only; report findings to Kika or the operator, who edit the files.",
+  description: "Pages that need a look. mode `oldest` (default) sorts by the Verified date on the page (falling back to updatedAt), oldest first. mode `unchecked` returns pages with open `- [ ]` checkboxes and lists them. Read-only; parked and archived pages are left out. Report findings to the operator, who edits the files.",
   inputSchema: {
     mode: enumType(["oldest", "unchecked"]).optional().describe("oldest (default) or unchecked"),
     category: stringType().optional().describe("Restrict to one category"),
     limit: numberType().int().min(1).max(200).optional().describe("Max pages (default 20)")
   }
 }, async ({ mode, category, limit }) => {
-  let docs = readAllFiles();
+  let docs = readAllFiles().filter((d) => !isParked(d));
   if (category)
     docs = docs.filter((d) => d.category === category);
   let rows = docs.map((d) => ({
@@ -16487,14 +16531,21 @@ server.registerTool("report_change", {
   try {
     if (fs.mkdirSync(path.dirname(file), { recursive: !0 }), !fs.existsSync(file))
       fs.writeFileSync(file, INBOX_HEADER, "utf-8");
-    fs.appendFileSync(file, line + `
+    let size = fs.statSync(file).size, lead = "";
+    if (size > 0) {
+      let fd = fs.openSync(file, "r"), last = Buffer.alloc(1);
+      if (fs.readSync(fd, last, 0, 1, size - 1), fs.closeSync(fd), last[0] !== 10)
+        lead = `
+`;
+    }
+    fs.appendFileSync(file, lead + line + `
 `, "utf-8");
   } catch (error) {
     if (error.code !== "EPERM" && error.code !== "EACCES")
       throw error;
     return text({
       ok: !1,
-      error: `The ${INBOX_DIR}/ folder is missing or locked, so the report was not filed. Tell Kika the inbox needs the operator: ops-lock lock (re)opens it. Your report was: ${line}`
+      error: `The ${INBOX_DIR}/ folder is missing or locked, so the report was not filed. Tell the owner of this manual that the inbox needs the operator: ops-lock lock (re)opens it. Your report was: ${line}`
     });
   }
   return text({ ok: !0, file, line, open: parseReports().filter((r) => !r.handled).length });
