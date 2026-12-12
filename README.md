@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/icon.png" width="128" alt="Personal Ops Manual icon: a white outline of a tree, one box on top with three round branches below, on a dark rounded square"></p>
+<p align="center"><img src="docs/personal-ops-manual-icon.png" width="128" alt="Personal Ops Manual icon: a white outline of a tree, one box on top with three round branches below, on a dark rounded square"></p>
 
 # Personal Ops Manual
 
