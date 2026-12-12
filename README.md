@@ -21,7 +21,12 @@ domains, backups, recovery steps. The folder is the truth; the app and the
 server are two windows onto it. One operator writes, every other agent reads
 and reports.
 
-![Personal Ops Manual in dark mode, three columns: categories on the left, the Agents list in the middle, an agent page open in the reader with its config paths, the MCP servers it is wired into and the pages that link to it](docs/screenshots/01-agents-claude-code.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/00-hero-dark.png">
+  <img src="docs/screenshots/00-hero-light.png" alt="Personal Ops Manual, three columns: the categories on the left with page counts, the Machines list in the middle, and the page for Atlas, a Mac Studio, open in the reader with its specs table, the folders that matter, dated facts, related pages and the Verified line">
+</picture>
+
+<sub>All pictures show an invented demo manual (`scripts/demo-manual.py`): five machines, a home server, a NAS and the agents that run on them.</sub>
 
 - macOS 26 or newer. Swift 6, SwiftUI, XcodeGen, swift-markdown.
 - Three columns: categories, pages, reader. Wiki links between pages,
@@ -42,28 +47,37 @@ looks the same: one line that says what it is, a few short sections, links to
 the pages that belong with it, and a last line that says when someone last
 checked the facts and how.
 
-![A server page in light mode: what it is, a table of its seven tools, how to start it, a Related row of page links, the Verified line and the pages that link to it](docs/screenshots/02-reader-mcp.png)
+![A service page in light mode, Photo library: where it runs, how to start and stop it, its ports, where the logs are, how to recover it in three steps, the Verified line and the pages that link to it](docs/screenshots/09-service-photo-library.png)
+
+Recovery pages are steps you can follow on a bad day, with a checklist to
+confirm it worked and the date someone last did it. Automation pages say what
+runs when, on which machine, and what to do when it fails.
+
+<p align="center">
+<img src="docs/screenshots/10-recovery-restore.png" width="49%" alt="A recovery page in dark mode, Restore Atlas from Time Machine: what you need before you start, seven numbered steps, a To confirm checklist, the last run and the Verified line">
+<img src="docs/screenshots/11-automations-nightly.png" width="49%" alt="An automation page in light mode, Nightly jobs: a table of every nightly job with its time, machine and duration, where the jobs live, and the command to run one again by hand">
+</p>
 
 Pages point at each other with `[[links]]`. Open a page and the app also
 shows you which other pages point back at it, so nothing is ever a dead end.
 At the bottom, a small Frontmatter section shows the page's properties: its
 category, tags, dates and id.
 
-![A server page with its Related links, the Linked from list of pages pointing here, and the Frontmatter disclosure showing the page properties as rows](docs/screenshots/03-linked-from-frontmatter.png)
+![The page for Vault, a NAS, in dark mode: its volumes table, the Linked from list of eleven pages that point here, and the open Frontmatter section showing title, category, summary, tags, dates, id and status as rows](docs/screenshots/03-linked-from-frontmatter.png)
 
 ## The manual describes itself
 
 The manual has a page about itself: where the files live, how to connect an
 agent, and who is allowed to change things. Anyone who opens the folder for
-the first time can read the rules right there.
+the first time can read the rules right there. Every agent gets a page too:
+where its settings live, which MCP servers it has, and which one is the
+operator.
 
-![The How this manual works page: where the files live, the app and MCP paths, and the rule that only one agent edits pages](docs/screenshots/04-how-this-manual-works.png)
+![The Agents category in dark mode: the agents with their logos in the middle, and the Claude Code page open, the manual's operator, with a table of where its MCP servers, skills, hooks and rules live, the MCP servers wired into it and how to start a session](docs/screenshots/01-agents-claude-code.png)
 
 Anything you have shipped gets a page too, under GitHub: what it is, where
 the website and the code are, the latest version, and how to install it. One
 place to look instead of five browser tabs.
-
-![The GitHub category: a page for a public tool, with website, source, latest release, the install line and the notarization note](docs/screenshots/05-github-ops-manual.png)
 
 ## Only the operator writes, and the folder can enforce it
 
@@ -106,6 +120,8 @@ GitHub pages, the latest release and the repo folder. It lists the pages that
 no longer match, with a score and what drags it down. Each check runs one fixed
 program with fixed arguments; the page text never reaches a shell.
 
+![Drift in dark mode: seven pages that no longer match this Mac, each with what changed (App version: page 26.2, now 27.3), and a score card: 5 of 12 claims still hold, with bars for what drags it down: app and CLI versions, ports, launch jobs, MCP servers](docs/screenshots/12-drift.png)
+
 What is out of date goes into the inbox by itself, once, under
 `## Out of date: GitHub` and `## Out of date: this Mac`, placed before the
 readers' reports. Every line has the `report_change` shape. A fact that holds
@@ -140,6 +156,8 @@ on Cmd-R. The Inbox row shows the reports inside the app; with no line picked, i
 shows `_inbox/reports.md` itself as a page.
 Pages with `status: parked` or `archived` sit under one Parked row.
 
+![The Inbox in light mode: ten open reports, seven Out of date lines that Drift wrote and three from readers, and one reader's report open: what changed, the evidence, a button to open the page, and the line as it stands in the inbox file](docs/screenshots/13-inbox.png)
+
 Right-click a page in a category's list and pick Pin to Top: it stays first,
 with a small pin, until Unpin. The pin lives in the app, so it works when the
 folder is locked; a page with `pinned: true` in its frontmatter is pinned too,
@@ -150,7 +168,7 @@ which lets the operator pin every index page at once.
 Cmd-K opens search in the middle of the window with the cursor already in
 the field: type, pick with the arrow keys, Return opens the page, Esc closes.
 
-![Search over the Agents list: the word mcp typed in the field, and the pages that hold it, each with its category and the words around the match](docs/screenshots/06-search.png)
+![Search in dark mode over the Atlas page: the word vault typed in the field, and the pages that hold it, each with its category and its one-line summary](docs/screenshots/06-search.png)
 
 Settings > Agents lists the agents the app knows (Claude Code, Claude
 Desktop, Cursor, Grok, OpenCode, Goose, Hermes, Muse). Connect adds the
@@ -161,7 +179,7 @@ the top, hands the whole setup to Claude Code instead. General holds the
 theme, the scroll bar switch, the pages folder and how often Drift checks.
 
 <p align="center">
-<img src="docs/screenshots/07-settings-agents.png" width="420" alt="Settings, Agents tab: a Copy for Claude card, then one row per agent with its logo and Connected, Connect or Not on this Mac">
+<img src="docs/screenshots/07-settings-agents.png" width="420" alt="Settings, Agents tab: a Copy for Claude card, then one row per agent with its logo and Connected or a Connect button">
 <img src="docs/screenshots/08-settings-general.png" width="420" alt="Settings, General tab: Open at login, Appearance (Dark, Light, System), Show scroll bars, the pages folder, Frontmatter as raw YAML, and how often pages are checked">
 </p>
 
