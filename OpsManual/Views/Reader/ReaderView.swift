@@ -28,14 +28,7 @@ struct ReaderView: View {
             ColumnHeader {
                 EmptyView()
             } title: {
-                HStack(alignment: .top, spacing: 8) {
-                    if !doc.icon.isEmpty { AgentGlyph(name: doc.icon, size: 18).padding(.top, 1) }
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(doc.title).font(OpsTheme.titleFont).lineLimit(1)
-                        Text(subtitle)
-                            .font(OpsTheme.subtitleFont).foregroundStyle(.secondary).lineLimit(1)
-                    }
-                }
+                ColumnTitle(title: doc.title, subtitle: subtitle, icon: doc.icon)
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
@@ -69,7 +62,9 @@ struct ReaderView: View {
                 .padding(.top, 14)   // breathing room between the header block and the page
                 .padding(.bottom, 40)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .noScrollBars()
             }
+            .quietScrollBars()
             .hidesTopScrollEdgeEffect()
             .id(doc.id)   // reset scroll position per document
         }

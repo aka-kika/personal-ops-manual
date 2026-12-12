@@ -15,11 +15,7 @@ struct InboxListView: View {
             ColumnHeader {
                 EmptyView()
             } title: {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text("Inbox").font(OpsTheme.titleFont).lineLimit(1)
-                    Text(reports.isEmpty ? "No open reports" : reports.count == 1 ? "1 open report" : "\(reports.count) open reports")
-                        .font(OpsTheme.subtitleFont).foregroundStyle(.secondary).lineLimit(1)
-                }
+                ColumnTitle(title: "Inbox", subtitle: reports.isEmpty ? "No open reports" : reports.count == 1 ? "1 open report" : "\(reports.count) open reports")
             }
             if reports.isEmpty {
                 EmptyState(text: "Nothing waiting for the operator")
@@ -40,7 +36,9 @@ struct InboxListView: View {
                     .padding(.horizontal, 6)
                     .padding(.top, 10)
                     .padding(.bottom, 12)
+                    .noScrollBars()
                 }
+                .quietScrollBars()
                 .hidesTopScrollEdgeEffect()
             }
         }
@@ -104,10 +102,7 @@ struct InboxDetailView: View {
             ColumnHeader {
                 EmptyView()
             } title: {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text("Inbox").font(OpsTheme.titleFont).lineLimit(1)
-                    Text("_inbox/reports.md").font(OpsTheme.subtitleFont).foregroundStyle(.secondary).lineLimit(1)
-                }
+                ColumnTitle(title: "Inbox", subtitle: "_inbox/reports.md")
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
@@ -121,7 +116,9 @@ struct InboxDetailView: View {
                 .padding(.top, 14)
                 .padding(.bottom, 40)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .noScrollBars()
             }
+            .quietScrollBars()
             .hidesTopScrollEdgeEffect()
         }
         .background(OpsTheme.canvas)
@@ -134,10 +131,7 @@ struct InboxDetailView: View {
             ColumnHeader {
                 EmptyView()
             } title: {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(report.malformed ? "Typed by hand" : (doc?.title ?? report.page)).font(OpsTheme.titleFont).lineLimit(1)
-                    Text(subtitle(report)).font(OpsTheme.subtitleFont).foregroundStyle(.secondary).lineLimit(1)
-                }
+                ColumnTitle(title: report.malformed ? "Typed by hand" : (doc?.title ?? report.page), subtitle: subtitle(report))
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
@@ -179,7 +173,9 @@ struct InboxDetailView: View {
                 .padding(.top, 14)
                 .padding(.bottom, 32)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .noScrollBars()
             }
+            .quietScrollBars()
             .hidesTopScrollEdgeEffect()
             .id(report.id)
         }

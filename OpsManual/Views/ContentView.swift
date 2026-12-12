@@ -12,8 +12,10 @@ struct ContentView: View {
     var body: some View {
         NavigationSplitView(columnVisibility: $columnVisibility) {
             SidebarView(store: store, state: state, drift: drift, github: github)
-                .navigationSplitViewColumnWidth(min: 180, ideal: 220, max: 320)
+                .navigationSplitViewColumnWidth(min: 200, ideal: 220, max: 320)
                 .titleBarColumn()
+                // The window's own toggle stands at 110.5 (below), not the system's.
+                .toolbar(removing: .sidebarToggle)
         } content: {
             HStack(spacing: 0) {
                 columnDivider
@@ -27,19 +29,36 @@ struct ContentView: View {
         .background(MainWindowChromeConfigurator())
         .background(TitlebarOverlayGuard(dismiss: state.isSearchPresented ? { state.isSearchPresented = false } : nil))
         .frame(minWidth: 900, minHeight: 560)
+        .overlay(alignment: .topLeading) {
+            // Design Ops Manual, Sidebar: on the window, not the sidebar, so it stays put
+            // when the sidebar closes; 38.5 after the green button's center.
+            SidebarToggle {
+                withAnimation(.easeOut(duration: 0.2)) {
+                    columnVisibility = columnVisibility == .all ? .doubleColumn : .all
+                }
+            }
+            .position(x: 110.5, y: 26)
+            .ignoresSafeArea()
+        }
         .overlay {
             // A floating palette instead of a sheet: a click outside closes it, Escape too.
             if state.isSearchPresented {
-                ZStack(alignment: .top) {
+                ZStack {
                     Color.black.opacity(0.18)
                         .ignoresSafeArea()
                         .contentShape(Rectangle())
                         .onTapGesture { state.isSearchPresented = false }
+                    // In the middle of the window, both ways (Command palette rule).
                     SearchPalette(store: store, state: state)
                         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                         .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(OpsTheme.separator))
-                        .shadow(color: .black.opacity(0.35), radius: 24, y: 8)
-                        .padding(.top, 72)
+                        .shadow(color: .black.opacity(0.3), radius: 24, y: 8)
+                    // Esc closes it wherever the focus is.
+                    Button("Close Search") { state.isSearchPresented = false }
+                        .keyboardShortcut(.cancelAction)
+                        .opacity(0)
+                        .frame(width: 0, height: 0)
+                        .accessibilityHidden(true)
                 }
                 .transition(.opacity)
             }

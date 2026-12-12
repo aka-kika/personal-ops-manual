@@ -5,7 +5,7 @@ struct EmptyState: View {
     var body: some View {
         Text(text)
             .font(OpsTheme.rowFont)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(OpsTheme.faint)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }

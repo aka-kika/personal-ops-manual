@@ -10,11 +10,11 @@ enum CategoryIcons {
 
     private static let map: [String: String] = [
         "Accounts": "person.crop.circle",
-        "Agents": "cpu",
+        "Agents": "point.3.connected.trianglepath.dotted",
         "APIs": "powerplug",
         "App Store": "bag",
         "Automations": "bolt",
-        "CLI tools": "terminal",
+        "CLI tools": "apple.terminal",
         "Deployments": "paperplane",
         "Domains": "globe",
         "Hooks": "link",
@@ -25,7 +25,7 @@ enum CategoryIcons {
         "Recovery": "lifepreserver",
         "Self-hosted": "internaldrive",
         "Services": "waveform.path.ecg",
-        "Skills": "sparkles",
+        "Skills": "text.page",
     ]
 
     static func symbol(for category: String) -> String { map[category] ?? "folder" }

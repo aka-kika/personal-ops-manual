@@ -22,10 +22,7 @@ struct GitHubListView: View {
                     ProgressView().controlSize(.small).frame(width: OpsChrome.chromeButtonSize, height: OpsChrome.chromeButtonSize)
                 }
             } title: {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text("GitHub").font(OpsTheme.titleFont).lineLimit(1)
-                    Text(subtitle(pages: docs.count, repos: repos, unsaved: unsaved)).font(OpsTheme.subtitleFont).foregroundStyle(.secondary).lineLimit(1)
-                }
+                ColumnTitle(title: "GitHub", subtitle: subtitle(pages: docs.count, repos: repos, unsaved: unsaved))
             }
             if docs.isEmpty {
                 EmptyState(text: "No documents")
@@ -42,7 +39,9 @@ struct GitHubListView: View {
                     .padding(.horizontal, 6)
                     .padding(.top, 10)
                     .padding(.bottom, 12)
+                    .noScrollBars()
                 }
+                .quietScrollBars()
                 .hidesTopScrollEdgeEffect()
             }
         }
@@ -240,10 +239,7 @@ struct MCPListView: View {
             ColumnHeader {
                 EmptyView()
             } title: {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text("MCP").font(OpsTheme.titleFont).lineLimit(1)
-                    Text(docs.count == 1 ? "1 server" : "\(docs.count) servers").font(OpsTheme.subtitleFont).foregroundStyle(.secondary)
-                }
+                ColumnTitle(title: "MCP", subtitle: docs.count == 1 ? "1 server" : "\(docs.count) servers")
             }
             if docs.isEmpty {
                 EmptyState(text: "No documents")
@@ -262,7 +258,9 @@ struct MCPListView: View {
                     .padding(.horizontal, 6)
                     .padding(.top, 10)
                     .padding(.bottom, 12)
+                    .noScrollBars()
                 }
+                .quietScrollBars()
                 .hidesTopScrollEdgeEffect()
             }
         }

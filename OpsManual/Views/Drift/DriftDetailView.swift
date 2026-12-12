@@ -50,11 +50,7 @@ struct DriftOverviewView: View {
             ColumnHeader {
                 DriftRescanButton(store: store, drift: drift)
             } title: {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text("Drift").font(OpsTheme.titleFont).lineLimit(1)
-                    Text("What the pages claim, checked against this Mac")
-                        .font(OpsTheme.subtitleFont).foregroundStyle(.secondary).lineLimit(1)
-                }
+                ColumnTitle(title: "Drift", subtitle: "What the pages claim, checked against this Mac")
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
@@ -72,7 +68,9 @@ struct DriftOverviewView: View {
                 .padding(.top, 14)
                 .padding(.bottom, 32)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .noScrollBars()
             }
+            .quietScrollBars()
             .hidesTopScrollEdgeEffect()
         }
         .background(OpsTheme.canvas)
@@ -262,10 +260,7 @@ struct DriftPageView: View {
             ColumnHeader {
                 DriftRescanButton(store: store, drift: drift)
             } title: {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(title).font(OpsTheme.titleFont).lineLimit(1)
-                    Text(subtitle(results, doc: doc)).font(OpsTheme.subtitleFont).foregroundStyle(.secondary).lineLimit(1)
-                }
+                ColumnTitle(title: title, subtitle: subtitle(results, doc: doc))
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
@@ -284,7 +279,9 @@ struct DriftPageView: View {
                 .padding(.top, 14)
                 .padding(.bottom, 32)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .noScrollBars()
             }
+            .quietScrollBars()
             .hidesTopScrollEdgeEffect()
             .id(pageID)
         }

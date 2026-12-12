@@ -12,11 +12,16 @@ struct DocumentRow: View {
     var reservesSymbol = false
     /// The quiet dot after the name: work not saved yet.
     var dot = false
+    /// Keep a logo's space on a row without one, when other rows in the list have one,
+    /// so every name starts on the same line.
+    var reservesIcon = false
 
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
             if !doc.icon.isEmpty {
                 AgentGlyph(name: doc.icon, size: 16).padding(.top, 1)
+            } else if reservesIcon {
+                Color.clear.frame(width: 16, height: 16)
             }
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .center, spacing: 6) {
@@ -25,17 +30,17 @@ struct DocumentRow: View {
                     } else if reservesSymbol {
                         Color.clear.frame(width: 14, height: 1)
                     }
-                    Text(doc.title).font(OpsTheme.rowTitleFont).lineLimit(1)
+                    Text(doc.title).font(OpsTheme.rowTitleFont).foregroundStyle(selected ? OpsTheme.link : OpsTheme.text).lineLimit(1)
                     if dot {
                         Circle().fill(OpsTheme.peachMark).frame(width: 6, height: 6)
                             .help("Work not saved yet")
                             .accessibilityLabel("Work not saved yet")
                     }
                     Spacer(minLength: 8)
-                    Text(ListDate.format(doc.updatedDate)).font(OpsTheme.metaFont).foregroundStyle(.tertiary)
+                    Text(ListDate.format(doc.updatedDate)).font(OpsTheme.metaFont).monospacedDigit().foregroundStyle(OpsTheme.faint)
                 }
                 if !excerpt.isEmpty {
-                    Text(excerpt).font(OpsTheme.excerptFont).foregroundStyle(.secondary).lineLimit(2)
+                    Text(excerpt).font(OpsTheme.excerptFont).foregroundStyle(OpsTheme.muted).lineLimit(2)
                         .padding(.leading, symbol != nil || reservesSymbol ? 20 : 0)
                 }
             }

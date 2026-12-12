@@ -2,13 +2,31 @@ import AppKit
 import SwiftUI
 
 enum OpsChrome {
-    /// Header row doubles as the title bar (reshelf-style).
-    static let columnHeaderHeight: CGFloat = 38
-    static let titleRowHeight: CGFloat = 32
+    /// The traffic lights' row: an empty unified toolbar, so macOS puts the buttons at
+    /// 26, 26 (Design Ops Manual, Traffic lights). Column titles sit on this row.
+    static let titleRowHeight: CGFloat = 52
+    /// The click router under the title bar covers the same row.
+    static let columnHeaderHeight: CGFloat = titleRowHeight
+    /// Where a column's content starts (Titles: content.top).
+    static let contentTop: CGFloat = 84
+    /// The window's first line: subtitles and the sidebar's first label stand on it.
+    static let firstBaseline: CGFloat = 72
+    /// How far below the title row a 12.5 pt subtitle starts so it stands on that line.
+    @MainActor static let subtitleTop: CGFloat = firstBaseline - titleRowHeight - NSFont.systemFont(ofSize: 12.5).ascender
+    /// The sidebar's rows start below the traffic lights (Sidebar: content.topInset).
+    static let sidebarTopInset: CGFloat = 54
+    /// The red button's center from the window's left edge: sidebar icons start on it.
+    static let trafficLightCenterX: CGFloat = 26
+    static let sidebarRowInset: CGFloat = 10
+    static let sidebarRowHeight: CGFloat = 28
+    static let sidebarRowGap: CGFloat = 2
+    /// Sidebar labels start at x 16; the first one stands on the first line (72).
+    static let sidebarLabelX: CGFloat = 16
+    @MainActor static let sidebarLabelTop: CGFloat = firstBaseline - sidebarTopInset - NSFont.systemFont(ofSize: 10.5, weight: .semibold).ascender
     static let columnHeaderHorizontalPadding: CGFloat = 16
     /// Clear traffic lights on the leftmost column.
     static let trafficLightHeaderInset: CGFloat = 64
-    static let chromeIconSize: CGFloat = 13
+    static let chromeIconSize: CGFloat = 13.5
     static let chromeButtonSize: CGFloat = 24
 }
 
@@ -41,6 +59,29 @@ struct HeaderChromeButton: View {
     }
 }
 
+/// The sidebar's toggle on the traffic lights' row: sidebar.left, 13.5 light, no frame,
+/// dim (0.46) and a little brighter under the pointer (0.72). Design Ops Manual, Icons.
+struct SidebarToggle: View {
+    let action: () -> Void
+    @State private var hover = false
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "sidebar.left")
+                .font(.system(size: 13.5, weight: .light))
+                .foregroundStyle(OpsTheme.ink.opacity(hover ? 0.72 : 0.46))
+                .frame(width: 24, height: 24)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .focusEffectDisabled()
+        .onHover { hover = $0 }
+        .help("Show or hide the sidebar (⌃⌘S)")
+        .accessibilityLabel("Toggle Sidebar")
+        .titlebarClickable(action: action)
+    }
+}
+
 /// Applies reshelf-style transparent title bar and continuously hides the system
 /// glass strip that otherwise sits on top of column headers.
 struct MainWindowChromeConfigurator: NSViewRepresentable {
@@ -64,10 +105,8 @@ struct MainWindowChromeConfigurator: NSViewRepresentable {
             // AppKit recreates title-bar glass lazily — re-hide on every draw.
             // SwiftUI toolbar rebuilds can also drop the click-router accessory,
             // so re-assert it here too (cheap contains check inside).
-            // `window.toolbar = nil` goes here rather than `.toolbar(.hidden,
-            // for: .windowToolbar)` on the view: that modifier hides the whole
-            // NSTitlebarContainerView, taking the traffic lights and the click
-            // router with it. Clearing the toolbar object leaves the title bar.
+            // An empty unified toolbar stays on the window, so macOS keeps the
+            // traffic lights at 26, 26; its glass is hidden below.
             let token = NotificationCenter.default.addObserver(
                 forName: NSWindow.didUpdateNotification,
                 object: window,
@@ -75,7 +114,7 @@ struct MainWindowChromeConfigurator: NSViewRepresentable {
             ) { [weak window] _ in
                 guard let window else { return }
                 Task { @MainActor in
-                    if window.toolbar != nil { window.toolbar = nil }
+                    OpsWindowChrome.ensureToolbar(in: window)
                     OpsWindowChrome.hideTitlebarBackdrops(in: window)
                     OpsWindowChrome.installTitlebarClickRouter(in: window)
                 }

@@ -20,10 +20,7 @@ struct DriftListView: View {
             ColumnHeader {
                 EmptyView()
             } title: {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text("Drift").font(OpsTheme.titleFont).lineLimit(1)
-                    Text(subtitle).font(OpsTheme.subtitleFont).foregroundStyle(.secondary).lineLimit(1)
-                }
+                ColumnTitle(title: "Drift", subtitle: subtitle)
             }
             if drift.driftedPages.isEmpty {
                 EmptyState(text: drift.results.isEmpty ? "Nothing to check" : "No drift")
@@ -43,7 +40,9 @@ struct DriftListView: View {
                     .padding(.horizontal, 6)
                     .padding(.top, 10)
                     .padding(.bottom, 12)
+                    .noScrollBars()
                 }
+                .quietScrollBars()
                 .hidesTopScrollEdgeEffect()
             }
         }

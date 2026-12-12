@@ -7,15 +7,12 @@ struct DocumentListView: View {
 
     var body: some View {
         let docs = state.visibleDocuments(in: store)
+        let anyIcon = docs.contains { !$0.icon.isEmpty }
         VStack(spacing: 0) {
             ColumnHeader {
                 EmptyView()
             } title: {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(state.listTitle).font(OpsTheme.titleFont).lineLimit(1)
-                    Text(docs.count == 1 ? "1 document" : "\(docs.count) documents")
-                        .font(OpsTheme.subtitleFont).foregroundStyle(.secondary)
-                }
+                ColumnTitle(title: state.listTitle, subtitle: docs.count == 1 ? "1 document" : "\(docs.count) documents")
             }
             if docs.isEmpty {
                 EmptyState(text: store.loadError ?? "No documents")
@@ -23,15 +20,17 @@ struct DocumentListView: View {
                 ScrollView {
                     LazyVStack(spacing: 1) {
                         ForEach(docs, id: \.filePath) { doc in
-                            DocumentRow(doc: doc, excerpt: store.excerpt(for: doc), selected: state.selectedDocID == doc.id)
+                            DocumentRow(doc: doc, excerpt: store.excerpt(for: doc), selected: state.selectedDocID == doc.id, reservesIcon: anyIcon)
                                 .onTapGesture { state.selectedDocID = doc.id }
                                 .contextMenu { PageContextMenu(doc: doc, store: store) }
                         }
                     }
                     .padding(.horizontal, 6)
-                    .padding(.top, 10)   // air between the header block and the first row
+                    // Rows start at the content line (84), right under the header.
                     .padding(.bottom, 12)
+                    .noScrollBars()
                 }
+                .quietScrollBars()
                 .hidesTopScrollEdgeEffect()
             }
         }

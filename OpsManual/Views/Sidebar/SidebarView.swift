@@ -36,63 +36,61 @@ struct SidebarView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            // Search is Cmd-K and Settings is in the app menu (Kika, 2026-11-06): no buttons here.
-            ColumnHeader(leadingInset: OpsChrome.trafficLightHeaderInset) {
-                EmptyView()
-            } title: {
-                navRow(.all, label: "All Documents", font: OpsTheme.titleFont, icon: nil, count: store.activeDocuments.count)
-            }
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    navRow(.recent, label: "Recent", font: OpsTheme.rowFont, icon: .symbol("clock"), count: nil)
-                    navRow(.inbox, label: "Inbox", font: OpsTheme.rowFont, icon: .symbol("tray"),
-                           count: store.inboxOpenCount > 0 ? store.inboxOpenCount : nil)
-                        .help("Reports from readers, in _inbox/reports.md")
-                        .contextMenu {
-                            Button("Open in Finder") {
-                                let url = store.inboxFileURL
-                                let exists = FileManager.default.fileExists(atPath: url.path)
-                                NSWorkspace.shared.activateFileViewerSelecting([exists ? url : url.deletingLastPathComponent()])
-                            }
-                        }
-                    navRow(.drift, label: "Drift", font: OpsTheme.rowFont, icon: .symbol("gauge.with.dots.needle.67percent"),
-                           count: drift.driftedPages.isEmpty ? nil : drift.driftedPages.count)
-                        .help("Pages whose claims no longer match this Mac")
-                        .contextMenu {
-                            Button("Check Now") { Task { await drift.check(DriftMonitor.pages(from: store.documents)) } }
-                                .disabled(drift.isChecking)
-                        }
-                    sectionHeader
-                    ForEach(rows) { row in
-                        switch row {
-                        case .mcp(let count):
-                            navRow(.mcp, label: "MCP", font: OpsTheme.rowFont, icon: .symbol("server.rack"), count: count)
-                        case .category(let name, let count):
-                            if name == GitHubMatcher.category {
-                                navRow(.category(name), label: name, font: OpsTheme.rowFont,
-                                       icon: CategoryIcons.icon(for: name), count: count)
-                                    .contextMenu { githubMenu }
-                            } else {
-                                navRow(.category(name), label: name, font: OpsTheme.rowFont,
-                                       icon: CategoryIcons.icon(for: name), count: count)
-                            }
+        // Search is Cmd-K and Settings is in the app menu (Kika, 2026-11-06): no buttons here.
+        // Design Ops Manual, Sidebar: rows start under the traffic lights (54), the first
+        // label stands on the window's first line (72) with every column's subtitle, and
+        // each icon's drawing starts on the red button's center line (26).
+        ScrollView {
+            VStack(alignment: .leading, spacing: OpsChrome.sidebarRowGap) {
+                SidebarLabel(text: "MANUAL")
+                navRow(.all, label: "All Documents", icon: .symbol("books.vertical"), count: store.activeDocuments.count)
+                navRow(.recent, label: "Recent", icon: .symbol("clock.arrow.trianglehead.2.counterclockwise.rotate.90"), count: nil)
+                navRow(.inbox, label: "Inbox", icon: .symbol("tray"),
+                       count: store.inboxOpenCount > 0 ? store.inboxOpenCount : nil)
+                    .help("Reports from readers, in _inbox/reports.md")
+                    .contextMenu {
+                        Button("Open in Finder") {
+                            let url = store.inboxFileURL
+                            let exists = FileManager.default.fileExists(atPath: url.path)
+                            NSWorkspace.shared.activateFileViewerSelecting([exists ? url : url.deletingLastPathComponent()])
                         }
                     }
-                    if !store.parkedDocuments.isEmpty {
-                        // Parked and archived pages: one quiet row at the bottom.
-                        navRow(.parked, label: "Parked", font: OpsTheme.rowFont, icon: .symbol("archivebox"),
-                               count: store.parkedDocuments.count)
-                            .opacity(state.selection == .parked ? 1 : 0.6)
-                            .padding(.top, 10)
-                            .help("Pages with status parked or archived")
+                navRow(.drift, label: "Drift", icon: .symbol("gauge.with.dots.needle.67percent"),
+                       count: drift.driftedPages.isEmpty ? nil : drift.driftedPages.count)
+                    .help("Pages whose claims no longer match this Mac")
+                    .contextMenu {
+                        Button("Check Now") { Task { await drift.check(DriftMonitor.pages(from: store.documents)) } }
+                            .disabled(drift.isChecking)
+                    }
+                SidebarLabel(text: "CATEGORIES").padding(.top, 10)
+                ForEach(rows) { row in
+                    switch row {
+                    case .mcp(let count):
+                        navRow(.mcp, label: "MCP", icon: .symbol("server.rack"), count: count)
+                    case .category(let name, let count):
+                        if name == GitHubMatcher.category {
+                            navRow(.category(name), label: name, icon: CategoryIcons.icon(for: name), count: count)
+                                .contextMenu { githubMenu }
+                        } else {
+                            navRow(.category(name), label: name, icon: CategoryIcons.icon(for: name), count: count)
+                        }
                     }
                 }
-                .padding(.horizontal, 8)
-                .padding(.bottom, 12)
+                if !store.parkedDocuments.isEmpty {
+                    // Parked and archived pages: one quiet row at the bottom.
+                    navRow(.parked, label: "Parked", icon: .symbol("archivebox"), count: store.parkedDocuments.count)
+                        .opacity(state.selection == .parked ? 1 : 0.6)
+                        .padding(.top, 10)
+                        .help("Pages with status parked or archived")
+                }
             }
-            .hidesTopScrollEdgeEffect()
+            .padding(.top, OpsChrome.sidebarTopInset)
+            .padding(.bottom, 12)
+            .noScrollBars()
         }
+        .quietScrollBars()
+        .hidesTopScrollEdgeEffect()
+        .ignoresSafeArea(.container, edges: .top)
         .background(OpsTheme.sidebarCanvas)
     }
 
@@ -116,51 +114,87 @@ struct SidebarView: View {
         }
     }
 
-    private var sectionHeader: some View {
-        Text("CATEGORIES")
+    private func navRow(_ target: SidebarSelection, label: String, icon: CategoryIcons.Icon, count: Int?) -> some View {
+        SidebarRow(label: label, icon: icon, count: count, selected: state.selection == target) {
+            state.select(target)
+        }
+    }
+}
+
+/// A small label in capitals over a group of rows: 10.5 semibold, at x 16; the first one
+/// stands on the window's first line (72).
+private struct SidebarLabel: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
             .font(OpsTheme.sectionLabelFont)
             .tracking(0.5)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(OpsTheme.faint)
+            .padding(.top, OpsChrome.sidebarLabelTop)
+            .frame(height: OpsChrome.sidebarRowHeight, alignment: .top)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 8)
-            .padding(.top, 14)
-            .padding(.bottom, 4)
+            .padding(.leading, OpsChrome.sidebarLabelX)
+            .accessibilityAddTraits(.isHeader)
     }
+}
 
-    private func navRow(_ target: SidebarSelection, label: String, font: Font, icon: CategoryIcons.Icon?, count: Int?) -> some View {
-        let selected = state.selection == target
-        return Button {
-            state.select(target)
-        } label: {
+/// One sidebar row: 28 high, inset 10 from the column's edges, its icon's drawing on the
+/// red button's center line, the open row in the accent.
+private struct SidebarRow: View {
+    let label: String
+    let icon: CategoryIcons.Icon
+    let count: Int?
+    let selected: Bool
+    let action: () -> Void
+    @State private var hover = false
+
+    var body: some View {
+        Button(action: action) {
             HStack(spacing: 8) {
-                switch icon {
-                case .symbol(let name):
-                    Image(systemName: name)
-                        .font(OpsTheme.sidebarIcon)
-                        .foregroundStyle(.secondary)
-                        .frame(width: 16)
-                case .asset(let name):
-                    Image(name).renderingMode(.template).resizable().interpolation(.high)
-                        .frame(width: 14, height: 14)
-                        .foregroundStyle(.secondary)
-                        .frame(width: 16)
-                case nil:
-                    EmptyView()
-                }
-                Text(label).font(font).lineLimit(1)
+                iconView
+                    .frame(width: 18, alignment: .leading)
+                    .foregroundStyle(selected ? OpsTheme.link : OpsTheme.muted)
+                Text(label)
+                    .font(.system(size: 12.5, weight: selected ? .medium : .regular))
+                    .foregroundStyle(selected ? OpsTheme.link : OpsTheme.text)
+                    .lineLimit(1)
                 Spacer(minLength: 4)
                 if let count {
-                    Text("\(count)").font(OpsTheme.metaFont).foregroundStyle(.tertiary)
+                    Text("\(count)")
+                        .font(OpsTheme.metaFont)
+                        .monospacedDigit()
+                        .foregroundStyle(selected ? OpsTheme.link.opacity(0.7) : OpsTheme.faint)
                 }
             }
-            .padding(.horizontal, 8)
-            .frame(height: 30)
+            .padding(.leading, OpsChrome.trafficLightCenterX - OpsChrome.sidebarRowInset)
+            .padding(.trailing, 8)
+            .frame(height: OpsChrome.sidebarRowHeight)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(selected ? OpsTheme.selection : .clear))
+            .background(
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .fill(selected ? OpsTheme.selection : hover ? OpsTheme.soft : .clear)
+            )
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .padding(.horizontal, icon == nil ? -8 : 0)
+        .focusEffectDisabled()
+        .padding(.horizontal, OpsChrome.sidebarRowInset)
+        .onHover { hover = $0 }
+    }
+
+    @ViewBuilder
+    private var iconView: some View {
+        switch icon {
+        case .symbol(let name):
+            Image(systemName: name)
+                .font(OpsTheme.sidebarIcon)
+                .padding(.leading, -SymbolInk.leadingGap(name, pointSize: OpsTheme.iconSize, weight: .light))
+        case .asset(let name):
+            Image(name).renderingMode(.template).resizable().interpolation(.high)
+                .scaledToFit()
+                .frame(width: 14, height: 14)
+        }
     }
 }
 

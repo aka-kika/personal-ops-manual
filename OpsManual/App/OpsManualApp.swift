@@ -21,9 +21,13 @@ struct OpsManualApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView(store: store, state: state, drift: drift, github: github, live: live)
+                // Linen & Ink: body text is the ink at 0.85 (never pure white), the accent its blue.
+                .foregroundStyle(OpsTheme.text)
+                .tint(OpsTheme.accent)
                 .preferredColorScheme((AppearancePreference(rawValue: appearanceRaw) ?? .system).colorScheme)
         }
-        .windowStyle(.hiddenTitleBar)
+        // A real, empty unified toolbar: macOS places the traffic lights at 26, 26.
+        .windowToolbarStyle(.unified(showsTitle: false))
         .defaultSize(width: 1180, height: 720)
         .commands { OpsCommands(state: state, store: store, drift: drift, live: live) }
 

@@ -87,7 +87,9 @@ struct WhatsNewSheet: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 28)
                 .padding(.bottom, 12)
+                .noScrollBars()
             }
+            .quietScrollBars()
             Divider()
             HStack {
                 Spacer()

@@ -110,9 +110,6 @@ final class TitlebarOverlayGuardView: NSView {
 // MARK: - Router accessory
 
 enum OpsWindowChrome {
-    /// Soft gray dark canvas — never pure black.
-    private static let softDarkBackground = NSColor(srgbRed: 0.165, green: 0.165, blue: 0.176, alpha: 1)
-
     /// KVO guards so AppKit can't re-show title-bar glass. Main-actor only.
     /// Values carry a weak ref to the observed view so entries for dead views
     /// can be pruned (audit 6.3: unbounded growth over long sessions).
@@ -129,15 +126,23 @@ enum OpsWindowChrome {
         window.titleVisibility = .hidden
         window.styleMask.insert(.fullSizeContentView)
         window.titlebarSeparatorStyle = .none
-        window.toolbar = nil
-        window.backgroundColor = NSColor(name: nil) { appearance in
-            appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-                ? softDarkBackground
-                : NSColor.windowBackgroundColor
-        }
+        ensureToolbar(in: window)
+        window.backgroundColor = OpsTheme.nsPaper
         flattenChromeMaterials(in: window)
         hideTitlebarBackdrops(in: window)
         installTitlebarClickRouter(in: window)
+    }
+
+    /// An empty unified toolbar: macOS then places the traffic lights where Apple's own
+    /// apps have them, 26 and 26 from the corner (never moved by hand).
+    @MainActor
+    static func ensureToolbar(in window: NSWindow) {
+        if window.toolbar == nil {
+            let toolbar = NSToolbar(identifier: "main")
+            toolbar.displayMode = .iconOnly
+            window.toolbar = toolbar
+        }
+        if window.toolbarStyle != .unified { window.toolbarStyle = .unified }
     }
 
     @MainActor
@@ -151,7 +156,7 @@ enum OpsWindowChrome {
         // the trailing title-bar, so the leading sidebar toggle (when the
         // sidebar is hidden and sits under the title bar) never got a hole
         // and clicks died as window-drags.
-        let height = max(OpsChrome.columnHeaderHeight, 38)
+        let height = OpsChrome.columnHeaderHeight
         let router = TitlebarClickRouterView(
             frame: NSRect(x: 0, y: 0, width: max(window.frame.width, 800), height: height)
         )

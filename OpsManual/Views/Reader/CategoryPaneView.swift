@@ -32,10 +32,7 @@ struct CategoryPaneView: View {
                     ProgressView().controlSize(.small).frame(width: OpsChrome.chromeButtonSize, height: OpsChrome.chromeButtonSize)
                 }
             } title: {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(title).font(OpsTheme.titleFont).lineLimit(1)
-                    Text("Overview").font(OpsTheme.subtitleFont).foregroundStyle(.secondary)
-                }
+                ColumnTitle(title: title, subtitle: "Overview")
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
@@ -93,7 +90,9 @@ struct CategoryPaneView: View {
                 .padding(.top, 14)
                 .padding(.bottom, 40)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .noScrollBars()
             }
+            .quietScrollBars()
             .hidesTopScrollEdgeEffect()
             .id(title)
         }
