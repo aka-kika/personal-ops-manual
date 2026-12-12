@@ -193,7 +193,35 @@ function summarize(doc) {
 
 // ── Server ──────────────────────────────────────────────────────────────
 
-const server = new McpServer({ name: "personal-ops-manual", version: "2.2.0" });
+// What every agent reads about this server at the start of a session, before it has
+// loaded a single tool (2026-12-12). Without it an agent sees only tool names and
+// keeps asking the user things the manual already answers. Kept short: clients cut
+// long instructions. The category line is built from the pages, so it stays true.
+function serverInstructions() {
+  let covers = "";
+  try {
+    const counts = new Map();
+    for (const d of readAllFiles()) {
+      const c = (d.category || "").trim();
+      if (c) counts.set(c, (counts.get(c) || 0) + 1);
+    }
+    const top = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 20);
+    const pages = [...counts.values()].reduce((a, b) => a + b, 0);
+    if (top.length) covers = ` It has ${pages} pages in: ${top.map(([c, n]) => `${c} (${n})`).join(", ")}.`;
+  } catch {
+    // no folder yet: the fixed text is enough
+  }
+  return [
+    "The Personal Ops Manual is the user's own written record of how their setup works: machines, accounts, services, agents, MCP servers, command-line tools, automations, release steps and recovery steps. It exists so agents do not have to ask or guess." + covers,
+    "Search it first (search_documents, then get_document) whenever you need a fact about the user's setup: where something lives, how it is installed or started, which account or machine it uses, how a routine or a release goes, or what to do when something is down. Ask the user only for what the manual does not hold, and read a thing's page before you change that thing.",
+    "Read only: never edit a page. If a page is wrong or out of date, tell the operator with report_change.",
+  ].join("\n");
+}
+
+const server = new McpServer(
+  { name: "personal-ops-manual", version: "2.2.0" },
+  { instructions: serverInstructions() },
+);
 
 const VERIFIED_RE = /^>\s*\*\*Verified\*\*\s*(\d{4}-\d{2}-\d{2})/m;
 const UNCHECKED_RE = /^\s*[-*+]\s+\[ \]\s+(.+)$/gm;
