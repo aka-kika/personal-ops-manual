@@ -31,3 +31,8 @@ belong to their owners; the glyphs identify pages and imply no endorsement.
 To add one: drop an SVG or PNG into a new `agent-<name>.imageset` with a
 `Contents.json` like its neighbours, add the name to `AgentGlyph.known`, and
 list it here.
+
+Settings > Agents draws each agent with a one-color mark instead (no plate, in the
+row's grey): `Assets.xcassets/marks/mark-<name>.imageset`, template SVGs copied from
+the Design Ops Manual app's `Resources/BrandIcons` (claude-code, claude, cursor,
+grok, opencode, goose, hermes, muse), 2026-12-12.

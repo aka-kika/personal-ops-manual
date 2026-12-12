@@ -295,20 +295,24 @@ private struct AgentRow: View {
     }
 }
 
-/// An agent's mark as the Design Ops Manual draws it (Brand icons): 15, monochrome, as dim as
-/// a row icon, no plate. A mark the app does not have: two letters in an outlined box.
+/// An agent's mark as the Design Ops Manual draws it (Brand icons): 15, one color, as dim as
+/// a row icon, no plate. The marks (Assets: marks/) come from the Design Ops Manual app's
+/// BrandIcons folder. A mark the app does not have: two letters in an outlined box.
 private struct BrandMark: View {
     let id: String
     let name: String
     static let size: CGFloat = 15
 
     var body: some View {
-        if AgentGlyph.known.contains(id) {
-            // Several logos are drawn on their own filled shape, so a one-color template
-            // would turn them into blobs: the real mark in grey, dimmed like a row icon.
-            AgentGlyph(name: id, size: Self.size)
-                .grayscale(1)
-                .opacity(0.74)
+        if NSImage(named: "mark-\(id)") != nil {
+            // The one-color mark, no plate, in the row's grey (Brand icons rule).
+            Image("mark-\(id)")
+                .renderingMode(.template)
+                .resizable()
+                .interpolation(.high)
+                .scaledToFit()
+                .frame(width: Self.size, height: Self.size)
+                .accessibilityHidden(true)
         } else {
             Text(String(name.prefix(2)).uppercased())
                 .font(.system(size: 7, weight: .semibold))
