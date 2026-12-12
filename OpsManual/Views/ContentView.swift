@@ -15,14 +15,15 @@ struct ContentView: View {
                 .titleBarColumn()
                 // The window's own toggle stands at 110.5 (below), not the system's.
                 .toolbar(removing: .sidebarToggle)
+                // One straight line to the list, the same as between list and reader
+                // (Kika: "not framed but with a divider straight line").
+                .overlay(alignment: .trailing) { columnDivider }
                 // Last, so the split view reads it from the column's own root.
                 .navigationSplitViewColumnWidth(min: 200, ideal: 220, max: 320)
         } content: {
-            HStack(spacing: 0) {
-                columnDivider
-                contentColumn
-            }
-            .navigationSplitViewColumnWidth(min: 240, ideal: 300, max: 460)
+            contentColumn
+            // 280: two-word titles fit beside the date (macOS 27 opens the list at its minimum).
+            .navigationSplitViewColumnWidth(min: 280, ideal: 300, max: 460)
             .titleBarColumn()
         } detail: { detailColumn }
         .navigationSplitViewStyle(.balanced)
@@ -116,12 +117,12 @@ struct ContentView: View {
         }
     }
 
-    /// The split view's own divider after the sidebar is swallowed by the merged
-    /// title-bar chrome; draw the same hairline the system draws between the
-    /// other two columns so every column boundary looks identical.
+    /// The sidebar has no divider of its own (macOS 26 and later lay the list under it), so
+    /// it draws the line on its trailing edge, in the color the system uses between the
+    /// list and the reader: every column boundary looks the same.
     private var columnDivider: some View {
         Rectangle()
-            .fill(OpsTheme.separator)
+            .fill(Color(nsColor: .separatorColor))
             .frame(width: 1)
             .frame(maxHeight: .infinity)
             .ignoresSafeArea()
