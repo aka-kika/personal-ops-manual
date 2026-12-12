@@ -27,6 +27,7 @@ OUT="build/release"
 APP="build/Build/Products/Release/Personal Ops Manual.app"
 ZIP="$OUT/Personal-Ops-Manual-$VERSION.zip"
 
+./scripts/bundle-mcp.sh
 xcodegen generate
 xcodebuild -project OpsManual.xcodeproj -scheme OpsManual -configuration Release \
   -derivedDataPath build build -quiet \

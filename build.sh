@@ -2,6 +2,7 @@
 # Release build, ad hoc signed. `./build.sh --install` also copies to /Applications.
 set -euo pipefail
 cd "$(dirname "$0")"
+./scripts/bundle-mcp.sh
 xcodegen generate
 xcodebuild -project OpsManual.xcodeproj -scheme OpsManual -configuration Release \
   -derivedDataPath build CODE_SIGN_IDENTITY="-" build -quiet

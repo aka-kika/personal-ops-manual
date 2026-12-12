@@ -28,11 +28,12 @@ targets:
     platform: macOS
     sources:
       - path: OpsManual
-        excludes: ["**/.DS_Store", "Resources/skill/**", "Resources/mcp-install.txt"]
+        excludes: ["**/.DS_Store", "Resources/skill/**"]
       - path: OpsManual/Resources/skill
         type: folder
         buildPhase: resources
-      - path: OpsManual/Resources/mcp-install.txt
+      # The MCP server in one file, so Settings > Agents can connect agents to it.
+      - path: mcp/dist/ops-manual-mcp.mjs
         buildPhase: resources
       - path: docs/release-notes
         type: folder
