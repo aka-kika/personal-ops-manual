@@ -95,7 +95,8 @@ final class FrontmatterCodecTests: XCTestCase {
     }
 
     func testCLIToolsCategoryHasATerminalIcon() {
-        XCTAssertEqual(CategoryIcons.symbol(for: "CLI tools"), "terminal")
+        // apple.terminal since 2.5.0 (Design Ops: icons by meaning, b4a0d67).
+        XCTAssertEqual(CategoryIcons.symbol(for: "CLI tools"), "apple.terminal")
         XCTAssertEqual(CategoryIcons.symbol(for: "Unknown"), "folder")
         XCTAssertEqual(CategoryIcons.symbol(for: "App Store"), "bag")
         XCTAssertEqual(CategoryIcons.icon(for: "GitHub"), .asset("brand-github"))
