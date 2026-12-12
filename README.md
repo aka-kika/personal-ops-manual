@@ -22,8 +22,8 @@ server are two windows onto it. One operator writes, every other agent reads
 and reports.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/00-hero-dark.png">
-  <img src="docs/screenshots/00-hero-light.png" alt="Personal Ops Manual, three columns: the categories on the left with page counts, the Machines list in the middle, and the page for Atlas, a Mac Studio, open in the reader with its specs table, the folders that matter, dated facts, related pages and the Verified line">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/personal-ops-manual-hero-dark.png">
+  <img src="docs/screenshots/personal-ops-manual-hero-light.png" alt="Personal Ops Manual, three columns: the categories on the left with page counts, the Machines list in the middle, and the page for Atlas, a Mac Studio, open in the reader with its specs table, the folders that matter, dated facts, related pages and the Verified line">
 </picture>
 
 <sub>All pictures show an invented demo manual: five machines, a home server, a NAS and the agents that run on them.</sub>
@@ -47,7 +47,7 @@ looks the same: one line that says what it is, a few short sections, links to
 the pages that belong with it, and a last line that says when someone last
 checked the facts and how.
 
-![A service page in light mode, Photo library: where it runs, how to start and stop it, its ports, where the logs are, how to recover it in three steps, the Verified line and the pages that link to it](docs/screenshots/09-service-photo-library.png)
+![A service page in light mode, Photo library: where it runs, how to start and stop it, its ports, where the logs are, how to recover it in three steps, the Verified line and the pages that link to it](docs/screenshots/personal-ops-manual-service-page-light.png)
 
 Recovery pages are steps you can follow on a bad day, with a checklist to
 confirm it worked and the date someone last did it. Automation pages say what
@@ -58,7 +58,7 @@ shows you which other pages point back at it, so nothing is ever a dead end.
 At the bottom, a small Frontmatter section shows the page's properties: its
 category, tags, dates and id.
 
-![The page for Vault, a NAS, in dark mode: its volumes table, the Linked from list of eleven pages that point here, and the open Frontmatter section showing title, category, summary, tags, dates, id and status as rows](docs/screenshots/03-linked-from-frontmatter.png)
+![The page for Vault, a NAS, in dark mode: its volumes table, the Linked from list of eleven pages that point here, and the open Frontmatter section showing title, category, summary, tags, dates, id and status as rows](docs/screenshots/personal-ops-manual-linked-from-dark.png)
 
 ## The manual describes itself
 
@@ -68,7 +68,7 @@ the first time can read the rules right there. Every agent gets a page too:
 where its settings live, which MCP servers it has, and which one is the
 operator.
 
-![The Agents category in dark mode: the agents with their logos in the middle, and the Claude Code page open, the manual's operator, with a table of where its MCP servers, skills, hooks and rules live, the MCP servers wired into it and how to start a session](docs/screenshots/01-agents-claude-code.png)
+![The Agents category in dark mode: the agents with their logos in the middle, and the Claude Code page open, the manual's operator, with a table of where its MCP servers, skills, hooks and rules live, the MCP servers wired into it and how to start a session](docs/screenshots/personal-ops-manual-agent-claude-code-dark.png)
 
 Anything you have shipped gets a page too, under GitHub: what it is, where
 the website and the code are, the latest version, and how to install it. One
@@ -117,7 +117,7 @@ GitHub pages, the latest release and the repo folder. It lists the pages that
 no longer match, with a score and what drags it down. Each check runs one fixed
 program with fixed arguments; the page text never reaches a shell.
 
-![Drift in dark mode: seven pages that no longer match this Mac, each with what changed (App version: page 26.2, now 27.3), and a score card: 5 of 12 claims still hold, with bars for what drags it down: app and CLI versions, ports, launch jobs, MCP servers](docs/screenshots/12-drift.png)
+![Drift in dark mode: seven pages that no longer match this Mac, each with what changed (App version: page 26.2, now 27.3), and a score card: 5 of 12 claims still hold, with bars for what drags it down: app and CLI versions, ports, launch jobs, MCP servers](docs/screenshots/personal-ops-manual-drift-dark.png)
 
 What is out of date goes into the inbox by itself, once, under
 `## Out of date: GitHub` and `## Out of date: this Mac`, placed before the
@@ -153,7 +153,7 @@ on Cmd-R. The Inbox row shows the reports inside the app; with no line picked, i
 shows `_inbox/reports.md` itself as a page.
 Pages with `status: parked` or `archived` sit under one Parked row.
 
-![The Inbox in light mode: ten open reports, seven Out of date lines that Drift wrote and three from readers, and one reader's report open: what changed, the evidence, a button to open the page, and the line as it stands in the inbox file](docs/screenshots/13-inbox.png)
+![The Inbox in light mode: ten open reports, seven Out of date lines that Drift wrote and three from readers, and one reader's report open: what changed, the evidence, a button to open the page, and the line as it stands in the inbox file](docs/screenshots/personal-ops-manual-inbox-light.png)
 
 Right-click a page in a category's list and pick Pin to Top: it stays first,
 with a small pin, until Unpin. The pin lives in the app, so it works when the
@@ -178,7 +178,7 @@ Skills hands out three files: First setup, the reader skill and the operator
 skill.
 
 <p align="center">
-<img src="docs/screenshots/07-settings-agents.png" width="480" alt="Settings, Agents tab: a Copy for Claude card, then one row per agent with its logo and Connected or a Connect button">
+<img src="docs/screenshots/personal-ops-manual-settings-agents-dark.png" width="480" alt="Settings, Agents tab: a Copy for Claude card, then one row per agent with its logo and Connected or a Connect button">
 </p>
 
 ## The thinking behind it

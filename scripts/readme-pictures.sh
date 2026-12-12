@@ -8,9 +8,11 @@
 #   scripts/readme-pictures.sh [app] [out-dir]
 #     app      default /Applications/Personal Ops Manual.app (a build with the switch)
 #     out-dir  default docs/screenshots
-#   DEMO_DIR=/Users/Shared/Ops-manual-demo  SHOT_SIZE=1440x900  ONLY=06-search  (one shot)
-# Afterwards: oxipng -o 4 --strip safe docs/screenshots/*.png (lossless, about half the size).
+#   DEMO_DIR=/Users/Shared/Ops-manual-demo  SHOT_SIZE=1440x900  ONLY=personal-ops-manual-drift-dark  (one shot)
 #   DRY_RUN=1  prints each launch line instead of running it
+# Afterwards: every picture goes through Photka, the owner's image library, before it is committed
+# (folder GITHUB > ops-manual, preset Personal Ops Manual): it comes back stripped, with the copyright
+# and the alt text inside.
 #
 # Needs: Cap's command line (`cap`) with screen recording allowed; the app quit beforehand.
 set -euo pipefail
@@ -71,14 +73,14 @@ shot() {
 }
 
 # Dark
-shot 00-hero-dark                dark 4  -shotSidebar Machines   -shotPage Atlas
-shot 01-agents-claude-code       dark 4  -shotSidebar Agents     -shotPage "Claude Code"
-shot 03-linked-from-frontmatter  dark 4  -shotSidebar Machines   -shotPage Vault -shotFrontmatter YES
-shot 07-settings-agents          dark 4  -shotSidebar Machines   -shotPage Atlas -shotSettings agents
-shot 12-drift                    dark 12 -shotSidebar Drift
+shot personal-ops-manual-hero-dark dark 4  -shotSidebar Machines   -shotPage Atlas
+shot personal-ops-manual-agent-claude-code-dark dark 4  -shotSidebar Agents     -shotPage "Claude Code"
+shot personal-ops-manual-linked-from-dark dark 4  -shotSidebar Machines   -shotPage Vault -shotFrontmatter YES
+shot personal-ops-manual-settings-agents-dark dark 4  -shotSidebar Machines   -shotPage Atlas -shotSettings agents
+shot personal-ops-manual-drift-dark dark 12 -shotSidebar Drift
 # Light (13-inbox after 12-drift: the Drift check writes its "Out of date" section into the demo inbox)
-shot 00-hero-light               light 4  -shotSidebar Machines    -shotPage Atlas
-shot 09-service-photo-library    light 4  -shotSidebar Services    -shotPage "Photo library"
-shot 13-inbox                    light 10 -shotSidebar Inbox       -shotPage Jellyfin
+shot personal-ops-manual-hero-light light 4  -shotSidebar Machines    -shotPage Atlas
+shot personal-ops-manual-service-page-light light 4  -shotSidebar Services    -shotPage "Photo library"
+shot personal-ops-manual-inbox-light light 10 -shotSidebar Inbox       -shotPage Jellyfin
 
 echo "Pictures in $OUT"
