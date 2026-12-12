@@ -33,14 +33,25 @@ final class DocumentStoreTests: XCTestCase {
         XCTAssertEqual(store.categories.map(\.count), [1, 1])
     }
 
-    func testSearchMatchesTitleTagsBodyAndSortsByTitle() throws {
+    func testSearchPutsTitleMatchesFirstThenAToZ() throws {
         try write("z-1.md", page("Zebra", id: "1", body: "nothing here"))
         try write("a-2.md", page("Apple", id: "2", body: "the zebra crossing is long"))
+        try write("b-3.md", page("Banana", id: "3", body: "a zebra too"))
         let store = DocumentStore(folder: dir, watch: false)
         let hits = store.search("zebra")
-        XCTAssertEqual(hits.map(\.title), ["Apple", "Zebra"])
-        XCTAssertTrue(hits[0].snippet.contains("zebra crossing"))
+        XCTAssertEqual(hits.map(\.title), ["Zebra", "Apple", "Banana"])
+        XCTAssertTrue(hits[1].snippet.contains("zebra crossing"))
         XCTAssertEqual(store.search("   "), [])
+    }
+
+    func testSearchSnippetIsOneLineOfWholeWords() throws {
+        let long = "First line of the page here.\n\n- Config: `~/.config/goose/config.yaml`\n- Wired: [[Personal Ops Manual MCP]], [[Context7]] and more words after it to cut"
+        try write("g-1.md", page("Goose", id: "1", body: long))
+        let store = DocumentStore(folder: dir, watch: false)
+        let snippet = try XCTUnwrap(store.search("mcp").first?.snippet)
+        XCTAssertFalse(snippet.contains("\n"))
+        XCTAssertTrue(snippet.contains("~/.config/goose/config.yaml"), snippet)
+        XCTAssertTrue(snippet.contains("Personal Ops Manual MCP"), snippet)
     }
 
     func testSearchMatchesSummary() throws {

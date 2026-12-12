@@ -138,27 +138,44 @@ final class DocumentStore {
     func search(_ query: String) -> [SearchHit] {
         let q = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !q.isEmpty else { return [] }
-        var hits: [SearchHit] = []
+        // Pages with the words in the title first, then in the summary or tags, then the rest;
+        // A to Z inside each group.
+        var hits: [(rank: Int, hit: SearchHit)] = []
         for doc in documents {
             let haystack = "\(doc.title)\n\(doc.category)\n\(doc.tags.joined(separator: " "))\n\(doc.summary)\n\(doc.body)".lowercased()
             guard haystack.contains(q) else { continue }
+            let rank = doc.title.lowercased().contains(q) ? 0
+                : (doc.summary.lowercased().contains(q) || doc.tags.contains { $0.lowercased().contains(q) }) ? 1 : 2
             let body = doc.body
             var snippet: String
-            if let r = body.lowercased().range(of: q) {
-                let lower = body.lowercased()
-                let startOffset = max(0, lower.distance(from: lower.startIndex, to: r.lowerBound) - 40)
-                let endOffset = min(body.count, lower.distance(from: lower.startIndex, to: r.upperBound) + 60)
-                let s = body.index(body.startIndex, offsetBy: startOffset)
-                let e = body.index(body.startIndex, offsetBy: endOffset)
-                snippet = (startOffset > 0 ? "…" : "") + body[s..<e].trimmingCharacters(in: .whitespacesAndNewlines) + (endOffset < body.count ? "…" : "")
+            // The summary when it says it (or the title matched); else the words around the match.
+            if !doc.summary.isEmpty, rank == 0 || doc.summary.lowercased().contains(q) {
+                snippet = doc.summary
+            } else if let r = body.lowercased().range(of: q) {
+                snippet = Self.window(around: r, in: body)
             } else if !doc.summary.isEmpty {
                 snippet = doc.summary
             } else {
-                snippet = String(body.prefix(100)).trimmingCharacters(in: .whitespacesAndNewlines)
+                snippet = MarkdownText.excerpt(of: body)
             }
-            hits.append(SearchHit(id: doc.id, title: doc.title, category: doc.category, snippet: MarkdownText.strip(snippet)))
+            // One line in the palette: a line break inside the snippet would hide the rest.
+            let plain = MarkdownText.strip(snippet).replacing(/\s+/, with: " ")
+            hits.append((rank, SearchHit(id: doc.id, title: doc.title, category: doc.category, snippet: plain)))
         }
-        return hits.sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
+        return hits.sorted {
+            $0.rank != $1.rank ? $0.rank < $1.rank
+                : $0.hit.title.localizedCaseInsensitiveCompare($1.hit.title) == .orderedAscending
+        }.map(\.hit)
+    }
+
+    /// About 40 characters before the match and 80 after, widened to whole words.
+    nonisolated static func window(around r: Range<String.Index>, in body: String) -> String {
+        var start = body.index(r.lowerBound, offsetBy: -40, limitedBy: body.startIndex) ?? body.startIndex
+        var end = body.index(r.upperBound, offsetBy: 80, limitedBy: body.endIndex) ?? body.endIndex
+        while start > body.startIndex, !body[body.index(before: start)].isWhitespace { start = body.index(before: start) }
+        while end < body.endIndex, !body[end].isWhitespace { end = body.index(after: end) }
+        let text = body[start..<end].trimmingCharacters(in: .whitespacesAndNewlines)
+        return (start > body.startIndex ? "…" : "") + text + (end < body.endIndex ? "…" : "")
     }
 
     func idForTitle(_ title: String) -> String? {
