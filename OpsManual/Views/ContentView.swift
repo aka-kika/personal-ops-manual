@@ -12,10 +12,11 @@ struct ContentView: View {
     var body: some View {
         NavigationSplitView(columnVisibility: $columnVisibility) {
             SidebarView(store: store, state: state, drift: drift, github: github)
-                .navigationSplitViewColumnWidth(min: 200, ideal: 220, max: 320)
                 .titleBarColumn()
                 // The window's own toggle stands at 110.5 (below), not the system's.
                 .toolbar(removing: .sidebarToggle)
+                // Last, so the split view reads it from the column's own root.
+                .navigationSplitViewColumnWidth(min: 200, ideal: 220, max: 320)
         } content: {
             HStack(spacing: 0) {
                 columnDivider
