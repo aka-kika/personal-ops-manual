@@ -23,6 +23,8 @@ enum AppSettings {
     static let driftResultsKey = "driftResults"
     /// The last GitHub refresh (only repos a page names).
     static let githubSnapshotKey = "githubSnapshot"
+    /// Pages pinned or unpinned with right-click (PinStore), by page id.
+    static let pinOverridesKey = "pinOverrides"
 
     /// Where pages live until the user picks a folder in Settings.
     static var defaultDocumentsPath: String {

@@ -270,6 +270,10 @@ takes the product or repo name (`Feed Mac`, `reed.md`).
   openai, windsurf, codex, opencode, codync, apple, cloudflare, elevenlabs,
   github, openrouter, pypi, uptimerobot, vercel, zai (`docs/AGENT-ICONS.md` in
   the repo lists the sources).
+- `pinned: true` puts a page first in its category's list, with a small pin
+  (index and overview-style pages, for example). The owner can also pin or
+  unpin one page with right-click in the app; that choice stays in the app
+  and wins over the key.
 
 ## Maintenance queue
 

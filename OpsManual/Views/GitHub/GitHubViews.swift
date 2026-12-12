@@ -12,8 +12,8 @@ struct GitHubListView: View {
     var github: GitHubMonitor
 
     var body: some View {
-        let docs = state.visibleDocuments(in: store)
-            .sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
+        let docs = state.pins.pinnedFirst(state.visibleDocuments(in: store)
+            .sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending })
         let repos = docs.filter { github.info(for: $0).remote != nil }.count
         let unsaved = docs.filter { github.hasUnsavedWork($0) }.count
         VStack(spacing: 0) {
@@ -31,13 +31,13 @@ struct GitHubListView: View {
                     LazyVStack(spacing: 1) {
                         ForEach(docs, id: \.filePath) { doc in
                             DocumentRow(doc: doc, excerpt: store.excerpt(for: doc), selected: state.selectedDocID == doc.id,
-                                        symbol: symbol(for: doc), dot: github.hasUnsavedWork(doc))
+                                        symbol: symbol(for: doc), dot: github.hasUnsavedWork(doc), pinned: state.pins.isPinned(doc))
                                 .onTapGesture { state.selectedDocID = doc.id }
-                                .contextMenu { PageContextMenu(doc: doc, store: store) }
+                                .contextMenu { PageContextMenu(doc: doc, store: store, pins: state.pins) }
                         }
                     }
                     .padding(.horizontal, 6)
-                    .padding(.top, 10)
+                    // Rows start at the content line (84), as in every list.
                     .padding(.bottom, 12)
                     .noScrollBars()
                 }
@@ -234,7 +234,8 @@ struct MCPListView: View {
     @Bindable var state: AppState
 
     var body: some View {
-        let docs = state.visibleDocuments(in: store).sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
+        let docs = state.pins.pinnedFirst(state.visibleDocuments(in: store)
+            .sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending })
         VStack(spacing: 0) {
             ColumnHeader {
                 EmptyView()
@@ -249,14 +250,14 @@ struct MCPListView: View {
                         ForEach(docs, id: \.filePath) { doc in
                             let mine = doc.category == MCPGroups.mine
                             DocumentRow(doc: doc, excerpt: store.excerpt(for: doc), selected: state.selectedDocID == doc.id,
-                                        symbol: mine ? "person.crop.circle" : nil, reservesSymbol: true)
+                                        symbol: mine ? "person.crop.circle" : nil, reservesSymbol: true, pinned: state.pins.isPinned(doc))
                                 .help(mine ? "Mine" : "")
                                 .onTapGesture { state.selectedDocID = doc.id }
-                                .contextMenu { PageContextMenu(doc: doc, store: store) }
+                                .contextMenu { PageContextMenu(doc: doc, store: store, pins: state.pins) }
                         }
                     }
                     .padding(.horizontal, 6)
-                    .padding(.top, 10)
+                    // Rows start at the content line (84), as in every list.
                     .padding(.bottom, 12)
                     .noScrollBars()
                 }

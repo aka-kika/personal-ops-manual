@@ -18,6 +18,8 @@ final class AppState {
     /// The What's new sheet's lines while it is open.
     var whatsNew: [WhatsNew.Line]?
     var isSearchPresented = false
+    /// Pin to Top (right-click, or `pinned: true` in a page).
+    let pins = PinStore()
 
     static let recentLimit = 10
 
@@ -35,6 +37,14 @@ final class AppState {
 
     var isGitHub: Bool { selection == .category(GitHubMatcher.category) }
 
+    /// A category's list (MCP counts): the lists where Pin to Top applies.
+    var isCategoryList: Bool {
+        switch selection {
+        case .mcp, .category: true
+        default: false
+        }
+    }
+
     /// A sidebar row was picked: nothing stays selected inside the old list.
     func select(_ target: SidebarSelection) {
         selection = target
@@ -49,8 +59,8 @@ final class AppState {
         case .recent: Array(store.activeDocuments.prefix(Self.recentLimit))
         case .parked: store.parkedDocuments
         case .inbox, .drift: []
-        case .mcp: store.activeDocuments.filter { MCPGroups.categories.contains($0.category) && !CategoryOverviewPage.isOverview($0) }
-        case .category(let name): store.activeDocuments.filter { $0.category == name && !CategoryOverviewPage.isOverview($0) }
+        case .mcp: pins.pinnedFirst(store.activeDocuments.filter { MCPGroups.categories.contains($0.category) && !CategoryOverviewPage.isOverview($0) })
+        case .category(let name): pins.pinnedFirst(store.activeDocuments.filter { $0.category == name && !CategoryOverviewPage.isOverview($0) })
         }
     }
 

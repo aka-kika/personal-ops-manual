@@ -140,6 +140,11 @@ on Cmd-R. The Inbox row shows the reports inside the app; with no line picked, i
 shows `_inbox/reports.md` itself as a page.
 Pages with `status: parked` or `archived` sit under one Parked row.
 
+Right-click a page in a category's list and pick Pin to Top: it stays first,
+with a small pin, until Unpin. The pin lives in the app, so it works when the
+folder is locked; a page with `pinned: true` in its frontmatter is pinned too,
+which lets the operator pin every index page at once.
+
 ## Search and Settings
 
 Cmd-K opens search in the middle of the window with the cursor already in

@@ -34,6 +34,11 @@ struct OpsDocument: Identifiable, Hashable, Sendable {
 
     var icon: String { properties.first { $0.key == "icon" }?.value ?? "" }
     var status: String { properties.first { $0.key == "status" }?.value ?? "" }
+    /// `pinned: true` (or yes): first in its category's list (PinStore).
+    var isPinnedInPage: Bool {
+        let value = properties.first { $0.key == "pinned" }?.value ?? ""
+        return ["true", "yes"].contains(value.trimmingCharacters(in: .whitespaces).lowercased())
+    }
     /// `status: parked` or `archived`: kept on disk and in search, out of the category lists.
     var isParked: Bool { ["parked", "archived"].contains(status.trimmingCharacters(in: .whitespaces).lowercased()) }
     var updatedDate: Date { FrontmatterCodec.isoFormatter.date(from: updatedAt) ?? .distantPast }

@@ -15,6 +15,8 @@ struct DocumentRow: View {
     /// Keep a logo's space on a row without one, when other rows in the list have one,
     /// so every name starts on the same line.
     var reservesIcon = false
+    /// Pin to Top: a small quiet pin before the date.
+    var pinned = false
 
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
@@ -37,6 +39,13 @@ struct DocumentRow: View {
                             .accessibilityLabel("Work not saved yet")
                     }
                     Spacer(minLength: 8)
+                    if pinned {
+                        Image(systemName: "pin")
+                            .font(.system(size: 9.5, weight: .regular))
+                            .foregroundStyle(OpsTheme.faint)
+                            .help("Pinned to the top")
+                            .accessibilityLabel("Pinned")
+                    }
                     Text(ListDate.format(doc.updatedDate)).font(OpsTheme.metaFont).monospacedDigit().foregroundStyle(OpsTheme.faint)
                 }
                 if !excerpt.isEmpty {

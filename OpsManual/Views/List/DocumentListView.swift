@@ -20,9 +20,10 @@ struct DocumentListView: View {
                 ScrollView {
                     LazyVStack(spacing: 1) {
                         ForEach(docs, id: \.filePath) { doc in
-                            DocumentRow(doc: doc, excerpt: store.excerpt(for: doc), selected: state.selectedDocID == doc.id, reservesIcon: anyIcon)
+                            DocumentRow(doc: doc, excerpt: store.excerpt(for: doc), selected: state.selectedDocID == doc.id, reservesIcon: anyIcon,
+                                        pinned: state.isCategoryList && state.pins.isPinned(doc))
                                 .onTapGesture { state.selectedDocID = doc.id }
-                                .contextMenu { PageContextMenu(doc: doc, store: store) }
+                                .contextMenu { PageContextMenu(doc: doc, store: store, pins: state.isCategoryList ? state.pins : nil) }
                         }
                     }
                     .padding(.horizontal, 6)
@@ -45,7 +46,14 @@ struct DocumentListView: View {
 struct PageContextMenu: View {
     let doc: OpsDocument
     let store: DocumentStore
+    /// In a category's list: Pin to Top or Unpin first, a state the row holds (Design Ops,
+    /// Menus: like Collapse, it comes first in its own group).
+    var pins: PinStore? = nil
     var body: some View {
+        if let pins {
+            Button(pins.isPinned(doc) ? "Unpin" : "Pin to Top") { pins.toggle(doc) }
+            Divider()
+        }
         switch PageLinks.link(for: doc) {
         case .repo(let url)?:
             Button("Open Repo") { NSWorkspace.shared.open(url) }
