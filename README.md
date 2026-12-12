@@ -26,7 +26,7 @@ and reports.
   <img src="docs/screenshots/00-hero-light.png" alt="Personal Ops Manual, three columns: the categories on the left with page counts, the Machines list in the middle, and the page for Atlas, a Mac Studio, open in the reader with its specs table, the folders that matter, dated facts, related pages and the Verified line">
 </picture>
 
-<sub>All pictures show an invented demo manual (`scripts/demo-manual.py`): five machines, a home server, a NAS and the agents that run on them.</sub>
+<sub>All pictures show an invented demo manual: five machines, a home server, a NAS and the agents that run on them.</sub>
 
 - macOS 26 or newer. Swift 6, SwiftUI, XcodeGen, swift-markdown.
 - Three columns: categories, pages, reader. Wiki links between pages,
