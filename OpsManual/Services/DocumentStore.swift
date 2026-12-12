@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Observation
 
@@ -33,12 +34,33 @@ final class DocumentStore {
     @ObservationIgnored private var inboxWatcher: FolderWatcher?
     @ObservationIgnored private var watcher: FolderWatcher?
     @ObservationIgnored private let shouldWatch: Bool
+    @ObservationIgnored private var activateObserver: NSObjectProtocol?
 
     init(folder: URL, watch: Bool = true) {
         self.folder = folder
         self.shouldWatch = watch
         load()
         startWatching()
+        if watch {
+            activateObserver = NotificationCenter.default.addObserver(
+                forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated { self?.reloadIfNotWatching() }
+            }
+        }
+    }
+
+    /// True while both folder watches run. When one could not start, the app reloads each
+    /// time it comes to the front instead: quieter, never a crash.
+    var isWatching: Bool {
+        let inboxMissing = !FileManager.default.fileExists(atPath: folder.appendingPathComponent(Self.inboxFolderName).path)
+        return watcher?.isActive == true && (inboxWatcher?.isActive == true || inboxMissing)
+    }
+
+    func reloadIfNotWatching() {
+        guard shouldWatch, !isWatching else { return }
+        load()
+        if watcher?.isActive != true { watcher = FolderWatcher(url: folder) { [weak self] in self?.load() } }
     }
 
     /// Pages that are not parked or archived: what the category lists show.

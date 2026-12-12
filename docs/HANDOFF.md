@@ -22,7 +22,10 @@ windows onto it. One operator edits, everyone else reads and reports
   files stay byte-identical across writers; see its header for the two quirks
   kept on purpose), `DocumentStore` (`@MainActor @Observable`, atomic writes,
   on-disk file name tracking, Finder Trash, search, backlinks, inbox count),
-  `FolderWatcher`, `MarkdownText`, `WikiLinks`. `Services/Connect`:
+  `FolderWatcher` (one FSEventStream per folder, never a file descriptor per
+  page: 2.4.3 crashed at start at 251 pages, out of the app's 256 open files;
+  `App/OpenFileLimit` also raises that limit at start), `MarkdownText`,
+  `WikiLinks`. `Services/Connect`:
   `AgentConnections` and `OrderedJSON` (adapted from the Design Ops Manual
   app: add or remove the `personal-ops-manual` entry in each agent's JSON,
   TOML or YAML file, a copy kept beside it first) and `OpsServer` (the

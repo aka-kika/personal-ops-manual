@@ -11,6 +11,8 @@ struct OpsManualApp: App {
     @AppStorage(AppSettings.appearanceKey) private var appearanceRaw = AppearancePreference.system.rawValue
 
     init() {
+        // First, before SwiftUI loads anything: room for plenty of open files (see OpenFileLimit).
+        OpenFileLimit.raise()
         // `--check` / `check`: the daily check without a window, then exit.
         if HeadlessCheck.isRequested { exit(HeadlessCheck.run()) }
         // Set the Dock tile from the bundle so a stale system icon cache can never show an old icon.
