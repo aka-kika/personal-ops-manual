@@ -33,23 +33,23 @@ struct DocumentRow: View {
                         Color.clear.frame(width: 14, height: 1)
                     }
                     Text(doc.title).font(OpsTheme.rowTitleFont).foregroundStyle(selected ? OpsTheme.link : OpsTheme.text).lineLimit(1)
+                    // Pin to Top: a small quiet pin right after the name, so an older date on top
+                    // reads as pinned, not out of order (look review).
+                    if pinned {
+                        Image(systemName: "pin")
+                            .font(.system(size: 9.5, weight: .regular))
+                            .foregroundStyle(OpsTheme.faint)
+                            .padding(.leading, -2)
+                            .help("Pinned to the top")
+                            .accessibilityLabel("Pinned")
+                    }
                     if dot {
                         Circle().fill(OpsTheme.peachMark).frame(width: 6, height: 6)
                             .help("Work not saved yet")
                             .accessibilityLabel("Work not saved yet")
                     }
                     Spacer(minLength: 8)
-                    // The pin belongs to the date: 4 between them (spacing scale, tight).
-                    HStack(spacing: 4) {
-                        if pinned {
-                            Image(systemName: "pin")
-                                .font(.system(size: 9.5, weight: .regular))
-                                .foregroundStyle(OpsTheme.faint)
-                                .help("Pinned to the top")
-                                .accessibilityLabel("Pinned")
-                        }
-                        Text(ListDate.format(doc.updatedDate)).font(OpsTheme.metaFont).monospacedDigit().foregroundStyle(OpsTheme.faint)
-                    }
+                    Text(ListDate.format(doc.updatedDate)).font(OpsTheme.metaFont).monospacedDigit().foregroundStyle(OpsTheme.faint)
                 }
                 if !excerpt.isEmpty {
                     Text(excerpt).font(OpsTheme.excerptFont).foregroundStyle(OpsTheme.muted).lineLimit(2)
