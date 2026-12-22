@@ -4,11 +4,13 @@ import XCTest
 /// The config writers behind Settings > Agents (2.5.1 review fixes: A3, A4, A7, A10, A11, A12).
 final class AgentConnectionsTests: XCTestCase {
     var home: URL!
-    let node = "/opt/homebrew/bin/node"
+    /// A Node that is there on every Mac the tests run on.
+    var node: String { home.appendingPathComponent("bin/node").path }
 
     override func setUp() async throws {
         home = FileManager.default.temporaryDirectory.appendingPathComponent("opsmanual-connect-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: home.appendingPathComponent("bin"), withIntermediateDirectories: true)
+        try Data().write(to: URL(fileURLWithPath: node))
     }
 
     override func tearDown() async throws {
@@ -64,6 +66,49 @@ final class AgentConnectionsTests: XCTestCase {
         XCTAssertEqual(cursor.status(home: home), .ready)
         try cursor.connect(tool: node, home: home)
         XCTAssertEqual(cursor.status(home: home), .connected)
+    }
+
+    /// The entry as each kind of file writes it, for a server and a Node of the test's choice.
+    private func entry(_ id: String, server: String, node: String) -> String {
+        switch id {
+        case "grok": "[mcp_servers.personal-ops-manual]\ncommand = \"\(node)\"\nargs = [\"\(server)\"]\n"
+        case "opencode": "{\"mcp\": {\"personal-ops-manual\": {\"type\": \"local\", \"command\": [\"\(node)\", \"\(server)\"]}}}"
+        case "goose": "extensions:\n  personal-ops-manual:\n    cmd: \(node)\n    args:\n      - \(server)\n    timeout: 300\n"
+        case "hermes": "mcp_servers:\n  personal-ops-manual:\n    command: '\(node)'\n    args: ['\(server)']\n"
+        default: "{\"mcpServers\": {\"personal-ops-manual\": {\"command\": \"\(node)\", \"args\": [\"\(server)\"]}}}"
+        }
+    }
+
+    // A server in another place (a clone of the repo) is Connected while its file and its Node
+    // are there, and not one moment longer.
+    func testAServerInAnotherPlaceIsConnectedWhileItsFilesAreThere() throws {
+        let server = home.appendingPathComponent("my repo/mcp/server.mjs")
+        try FileManager.default.createDirectory(at: server.deletingLastPathComponent(), withIntermediateDirectories: true)
+        for h in AgentHost.all {
+            try Data().write(to: server)
+            try put(entry(h.id, server: server.path, node: node), for: h)
+            XCTAssertFalse(h.entryPointsHere(home: home), h.id)
+            XCTAssertEqual(h.status(home: home), .connected, h.id)
+            try put(entry(h.id, server: server.path, node: "node"), for: h)
+            XCTAssertEqual(h.status(home: home), .connected, "\(h.id): Node by name")
+            try put(entry(h.id, server: server.path, node: "/nowhere/bin/node"), for: h)
+            XCTAssertEqual(h.status(home: home), .ready, "\(h.id): Node is gone")
+            try put(entry(h.id, server: server.path, node: node), for: h)
+            try FileManager.default.removeItem(at: server)
+            XCTAssertEqual(h.status(home: home), .ready, "\(h.id): the server is gone")
+            XCTAssertTrue(h.hasEntry(home: home), h.id)
+        }
+    }
+
+    // A deleted app still has its files in the Trash: that is not Connected.
+    func testAServerInTheTrashIsNotConnected() throws {
+        let server = home.appendingPathComponent(".Trash/Personal Ops Manual.app/ops-manual-mcp.mjs")
+        try FileManager.default.createDirectory(at: server.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data().write(to: server)
+        for h in AgentHost.all {
+            try put(entry(h.id, server: server.path, node: node), for: h)
+            XCTAssertEqual(h.status(home: home), .ready, h.id)
+        }
     }
 
     // A11: an entry written on one line, or with a comment, is seen and removed (Goose, Hermes).

@@ -78,9 +78,10 @@ public struct AgentHost: Identifiable, Sendable {
     public func fileURL(home: URL) -> URL { home.appendingPathComponent(file) }
 
     public func status(home: URL) -> Status {
-        // Connected only when the entry runs the server inside this copy of the app: an entry
-        // left by a copy that was moved or deleted points nowhere, so Connect shows again.
-        if hasEntry(home: home), entryPointsHere(home: home) { return .connected }
+        // Connected when the entry can start a server, in this copy of the app or in another
+        // place. An entry left by a copy that was moved or deleted starts nothing, so Connect
+        // shows again.
+        if entryRuns(home: home) { return .connected }
         let fm = FileManager.default
         let here = fm.fileExists(atPath: fileURL(home: home).path)
             || detect.contains { fm.fileExists(atPath: $0.hasPrefix("/") ? $0 : home.appendingPathComponent($0).path) }
@@ -107,25 +108,80 @@ public struct AgentHost: Identifiable, Sendable {
         }
     }
 
-    /// The entry names the server inside this app (`argument`), so it still runs.
+    /// The entry names the server inside this app (`argument`).
     public func entryPointsHere(home: URL) -> Bool {
-        guard let text = try? SafeFile.readText(fileURL(home: home)) else { return false }
+        entryStrings(home: home).contains(Self.argument)
+    }
+
+    /// The entry can start a server: the server file it names is there, and so is Node when
+    /// the entry gives its full path. The server may be another copy (a clone of the repo).
+    public func entryRuns(home: URL) -> Bool {
+        let strings = entryStrings(home: home)
+        let servers = strings.filter { s in [".mjs", ".cjs", ".js"].contains { s.hasSuffix($0) } }
+        let nodes = strings.filter { $0.hasPrefix("/") && ($0 as NSString).lastPathComponent == "node" }
+        return !servers.isEmpty && servers.allSatisfy { $0 == Self.argument || Self.isUsable($0) } && nodes.allSatisfy(Self.isUsable)
+    }
+
+    /// A file that is there to stay: not in the Trash, not in the hidden place macOS runs an
+    /// unmoved download from.
+    static func isUsable(_ path: String) -> Bool {
+        var isFolder: ObjCBool = false
+        return path.hasPrefix("/") && !path.contains("/.Trash/") && !path.contains("/.Trashes/") && !path.contains("/AppTranslocation/")
+            && FileManager.default.fileExists(atPath: path, isDirectory: &isFolder) && !isFolder.boolValue
+    }
+
+    /// Every text value of this agent's entry (the command, its arguments, ...), without comments.
+    func entryStrings(home: URL) -> [String] {
+        guard let text = try? SafeFile.readText(fileURL(home: home)) else { return [] }
         switch format {
         case .claudeCode, .json:
             let top: String
             if case .json(let t, _) = format { top = t } else { top = "mcpServers" }
-            guard let root = try? OrderedJSON.parse(Data(text.utf8)), let e = root[top]?[Self.entry] else { return false }
-            return Self.strings(in: e).contains(Self.argument)
+            guard let root = try? OrderedJSON.parse(Data(text.utf8)), let e = root[top]?[Self.entry] else { return [] }
+            return Self.strings(in: e)
         case .toml:
             let lines = text.components(separatedBy: "\n")
-            guard let start = lines.firstIndex(where: { Self.tomlTable($0) == ["mcp_servers", Self.entry] }) else { return false }
-            let block = lines[(start + 1)...].prefix { Self.tomlTable($0) == nil }
-            return block.contains { Self.withoutComment($0).contains(Self.tomlString(Self.argument).dropFirst().dropLast()) }
+            guard let start = lines.firstIndex(where: { Self.tomlTable($0) == ["mcp_servers", Self.entry] }) else { return [] }
+            return lines[(start + 1)...].prefix { Self.tomlTable($0) == nil }.flatMap(Self.values)
         case .yaml(let section, _):
             let lines = text.components(separatedBy: "\n")
-            guard let r = Self.yamlRange(of: Self.entry, in: section, lines: lines) else { return false }
-            return lines[r].contains { Self.withoutComment($0).contains(Self.argument.replacingOccurrences(of: "'", with: "''")) }
+            guard let r = Self.yamlRange(of: Self.entry, in: section, lines: lines) else { return [] }
+            return lines[r].flatMap(Self.values)
         }
+    }
+
+    /// The text values on one TOML or YAML line: quoted ones without their quotes, plain ones
+    /// cut at the list and map signs.
+    static func values(_ line: String) -> [String] {
+        var out: [String] = [], plain = "", quoted = ""
+        var quote: Character?
+        let line = Array(withoutComment(line))
+        var i = 0
+        func endPlain() {
+            var s = plain.trimmingCharacters(in: .whitespacesAndNewlines)
+            if s.hasPrefix("- ") { s = String(s.dropFirst(2)).trimmingCharacters(in: .whitespaces) }
+            if !s.isEmpty { out.append(s) }
+            plain = ""
+        }
+        while i < line.count {
+            let c = line[i]
+            let next: Character? = i + 1 < line.count ? line[i + 1] : nil
+            if let q = quote {
+                if q == "\"", c == "\\", let next { quoted.append(next); i += 1 }
+                else if c == q, q == "'", next == "'" { quoted.append(c); i += 1 }
+                else if c == q { out.append(quoted); quoted = ""; quote = nil }
+                else { quoted.append(c) }
+            } else if (c == "\"" || c == "'") && ["", "-"].contains(plain.trimmingCharacters(in: .whitespaces)) {
+                plain = ""; quote = c
+            } else if "[]{},=".contains(c) || (c == ":" && (next == nil || next == " ")) {
+                endPlain()
+            } else {
+                plain.append(c)
+            }
+            i += 1
+        }
+        endPlain()
+        return out
     }
 
     /// The line without its `#` comment; a `#` inside a quoted string stays. TOML and YAML
